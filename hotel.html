@@ -1118,15 +1118,7 @@
       renderSales();
     }
 
-    function renderSales() {
-      let total = 0, cashTotal = 0, upiTotal = 0, cardTotal = 0;
-
-      state.sales.forEach(b => {
-        const amt = Number(b.total) || 0;
-        total += amt;
-        if (b.mode === 'UPI') upiTotal += amt;
-        else if (b.mode === 'Card') cardTotal += amt;
-        else cashTotal += amt;
+  
       });
     function renderSales() {
       let total = 0, cashTotal = 0, upiTotal = 0, cardTotal = 0;
