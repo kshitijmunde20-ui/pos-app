@@ -27,6 +27,29 @@
 </head>
 <body class="text-slate-800 pb-24">
 
+  <!-- TRIAL EXPIRED / LICENSE LOCK SCREEN -->
+  <div id="trialLockScreen" class="no-print fixed inset-0 bg-slate-950/95 z-[60] hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl space-y-4 text-center">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-100 text-amber-700 font-bold text-xl">⏳</div>
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Free Trial Ended</h2>
+        <p id="trialLockSubtext" class="text-xs text-slate-500 mt-1">Your 7-day free trial for QuickCounter POS has ended. Enter an activation code to continue billing.</p>
+      </div>
+
+      <div class="space-y-2 text-left">
+        <label class="block text-xs font-semibold text-slate-600">Activation / Renewal Code</label>
+        <input id="unlockCodeInput" type="text" placeholder="Enter unlock code" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm uppercase tracking-wider font-semibold focus:outline-none focus:border-amber-600" />
+        <p id="unlockError" class="text-xs text-red-600 hidden">Invalid unlock code. Please check with your provider.</p>
+      </div>
+
+      <button onclick="applyUnlockCode()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs transition">Activate & Unlock Counter</button>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button onclick="exportBackup()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 rounded-xl text-[11px]">📥 Download JSON Backup</button>
+      </div>
+    </div>
+  </div>
+
   <!-- LOGIN SCREEN -->
   <div id="loginScreen" class="no-print fixed inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl">
@@ -34,6 +57,7 @@
         <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-100 text-amber-700 font-bold text-xl mb-2">🍽️</div>
         <h1 class="text-xl font-bold text-slate-900" id="loginShopTitle">QuickCounter Hotel</h1>
         <p id="loginShopTagline" class="text-xs text-slate-500 mt-1">Table Ordering & Counter Billing</p>
+        <div id="loginTrialPill" class="inline-block mt-2 bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">7-Day Free Trial</div>
       </div>
       <div class="space-y-3">
         <div>
@@ -54,7 +78,10 @@
   <!-- TOP HEADER -->
   <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
     <div class="min-w-0 pr-2">
-      <h1 id="headerShopName" class="font-bold text-base text-slate-900 leading-tight truncate">QuickCounter Hotel</h1>
+      <div class="flex items-center gap-1.5">
+        <h1 id="headerShopName" class="font-bold text-base text-slate-900 leading-tight truncate">QuickCounter Hotel</h1>
+        <span id="headerTrialBadge" class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Trial: 7d</span>
+      </div>
       <p id="activeTableBadge" class="text-xs font-medium text-amber-700">Active: Walk-In / Counter</p>
     </div>
     <div class="flex items-center gap-2 shrink-0">
@@ -98,7 +125,6 @@
 
     <!-- 2. BILLING / ORDER VIEW -->
     <section id="tab-billing" class="hidden space-y-4">
-      <!-- Active Table Banner -->
       <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
         <div>
           <span class="text-[11px] uppercase tracking-wider font-bold text-amber-700">Active Order</span>
@@ -154,7 +180,7 @@
           </div>
         </div>
 
-        <!-- Payment Mode (Choosing UPI automatically shows QR!) -->
+        <!-- Payment Mode -->
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold text-slate-600">Payment Mode</span>
           <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden text-xs font-semibold">
@@ -211,7 +237,6 @@
 
     <!-- 4. SALES HISTORY & PAYMENT BREAKDOWN VIEW -->
     <section id="tab-sales" class="hidden space-y-4">
-      <!-- Overall Sales Card -->
       <div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
         <div>
           <div class="text-xs text-slate-500">Total Settled Sales</div>
@@ -223,7 +248,6 @@
         </div>
       </div>
 
-      <!-- Whole Cash / UPI / Card Breakdown -->
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
           <div class="text-[11px] font-semibold text-emerald-700">💵 Cash</div>
@@ -241,14 +265,27 @@
 
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500">Settled Bills</h3>
-        <span class="text-[11px] text-slate-400">Tap a bill to view or remove mistakes</span>
+        <span class="text-[11px] text-slate-400">Tap Bill to share or ✕ to remove</span>
       </div>
 
       <div id="salesHistoryList" class="space-y-2.5"></div>
     </section>
 
-    <!-- 5. SETTINGS & BACKUP VIEW -->
+    <!-- 5. SETTINGS & LICENSE VIEW -->
     <section id="tab-settings" class="hidden space-y-4">
+      <!-- Trial / Plan Status Box -->
+      <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-amber-950">License & Trial Status</h3>
+          <span id="settingsLicenseStatus" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-600 text-white">7-Day Trial</span>
+        </div>
+        <p id="settingsLicenseDetail" class="text-xs text-amber-900">Your free trial expires automatically after 7 days.</p>
+        <div class="flex gap-2 pt-1">
+          <input id="settingsUnlockInput" type="text" placeholder="Enter activation code" class="flex-1 bg-white border border-amber-300 rounded-xl px-3 py-1.5 text-xs uppercase font-semibold" />
+          <button onclick="applySettingsUnlock()" class="bg-slate-900 text-white font-semibold px-3 py-1.5 rounded-xl text-xs">Apply Code</button>
+        </div>
+      </div>
+
       <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
         <h2 class="font-bold text-sm text-slate-900">Hotel / Cafe Settings</h2>
         <div>
@@ -311,7 +348,7 @@
     </div>
   </div>
 
-  <!-- SETTLED RECEIPT MODAL (SEND WHATSAPP, PRINT, COPY BILL TEXT) -->
+  <!-- SETTLED RECEIPT MODAL -->
   <div id="receiptModal" class="fixed inset-0 bg-slate-900/80 z-50 hidden items-center justify-center p-4">
     <div id="receiptCard" class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-3 text-xs shadow-xl">
       <div class="no-print flex items-center justify-between">
@@ -319,7 +356,6 @@
         <button onclick="closeReceiptModal()" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
       </div>
 
-      <!-- Printable Bill Content -->
       <div class="text-center border-b border-dashed border-slate-300 pb-2.5">
         <div id="recShopName" class="font-bold text-base text-slate-900"></div>
         <div id="recShopAddress" class="text-[11px] text-slate-500 mt-0.5"></div>
@@ -331,7 +367,6 @@
 
       <div class="text-center text-[11px] text-slate-400 pt-1">Thank you for visiting!</div>
 
-      <!-- Post-Settlement Action Buttons -->
       <div class="no-print space-y-2 pt-2 border-t border-slate-100">
         <button onclick="sendActiveReceiptWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
           <span>📲</span><span>Send to WhatsApp</span>
@@ -345,7 +380,7 @@
     </div>
   </div>
 
-  <!-- BOTTOM NAVIGATION BAR (LABELED ICONS) -->
+  <!-- BOTTOM NAVIGATION BAR -->
   <nav class="no-print fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40">
     <div class="max-w-lg mx-auto grid grid-cols-5 text-center py-1.5">
       <button onclick="switchTab('tables')" id="nav-tables" class="flex flex-col items-center py-1 text-amber-600 font-bold">
@@ -373,6 +408,16 @@
 
   <script>
     const STORAGE_KEY = 'quickcounter_hotel_v3';
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+    const TRIAL_DAYS = 7;
+
+    // Master Unlock Codes (change these anytime before distributing)
+    const UNLOCK_CODES = {
+      'EXTEND7': { days: 7, label: '7-Day Extended Trial' },
+      'UNLOCK30': { days: 30, label: '30-Day Active Plan' },
+      'UNLOCK365': { days: 365, label: '1-Year Pro Plan' },
+      'PROLIFE': { lifetime: true, label: 'Lifetime Pro Plan' }
+    };
 
     const defaultState = {
       settings: {
@@ -383,6 +428,13 @@
         loginUser: 'admin',
         loginPass: '1234',
         customAuthSet: false
+      },
+      license: {
+        startedAt: Date.now(),
+        lastSeenAt: Date.now(),
+        expiresAt: Date.now() + TRIAL_DAYS * MS_PER_DAY,
+        isLifetime: false,
+        planLabel: '7-Day Free Trial'
       },
       menu: [
         { id: 1, name: 'Masala Chai', price: 20 },
@@ -398,6 +450,10 @@
       sales: []
     };
 
+    function cloneObj(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
     let state = loadState();
     let activeTableId = null;
     let currentCart = [];
@@ -408,21 +464,183 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('quickcounter_hotel_v2');
-        if (!raw) return structuredClone(defaultState);
+        const now = Date.now();
+        if (!raw) {
+          const fresh = cloneObj(defaultState);
+          fresh.license.startedAt = now;
+          fresh.license.lastSeenAt = now;
+          fresh.license.expiresAt = now + TRIAL_DAYS * MS_PER_DAY;
+          return fresh;
+        }
         const parsed = JSON.parse(raw);
+        const lic = parsed.license || {
+          startedAt: now,
+          lastSeenAt: now,
+          expiresAt: now + TRIAL_DAYS * MS_PER_DAY,
+          isLifetime: false,
+          planLabel: '7-Day Free Trial'
+        };
         return {
           settings: { ...defaultState.settings, ...(parsed.settings || {}) },
+          license: lic,
           menu: Array.isArray(parsed.menu) ? parsed.menu : defaultState.menu,
           tables: parsed.tables || {},
           sales: Array.isArray(parsed.sales) ? parsed.sales : []
         };
       } catch {
-        return structuredClone(defaultState);
+        return cloneObj(defaultState);
       }
     }
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // URL PRE-FILL SUPPORT (?name=...&address=...&upi=...&tables=...&user=...&pass=...&menu=Item:20|Item2:50)
+    function applyUrlPrefill() {
+      const params = new URLSearchParams(window.location.search);
+      if (![...params.keys()].length) return;
+      let changed = false;
+
+      if (params.get('name')) { state.settings.shopName = params.get('name').trim(); changed = true; }
+      if (params.get('address')) { state.settings.shopAddress = params.get('address').trim(); changed = true; }
+      if (params.get('upi')) { state.settings.upiId = params.get('upi').trim(); changed = true; }
+      if (params.get('tables')) {
+        const tCount = Number(params.get('tables'));
+        if (tCount >= 2 && tCount <= 50) { state.settings.tableCount = tCount; changed = true; }
+      }
+      if (params.get('user')) { state.settings.loginUser = params.get('user').trim(); state.settings.customAuthSet = true; changed = true; }
+      if (params.get('pass')) { state.settings.loginPass = params.get('pass').trim(); state.settings.customAuthSet = true; changed = true; }
+      if (params.get('menu')) {
+        const parsedMenu = params.get('menu').split('|').map((entry, idx) => {
+          const [rawName, rawPrice] = entry.split(':');
+          const name = (rawName || '').trim();
+          const price = Number(rawPrice);
+          if (!name || !(price > 0)) return null;
+          return { id: Date.now() + idx, name, price };
+        }).filter(Boolean);
+        if (parsedMenu.length > 0) { state.menu = parsedMenu; changed = true; }
+      }
+
+      if (changed) saveState();
+    }
+
+    // 7-DAY TRIAL & LICENSE CHECK
+    function checkTrialStatus() {
+      const now = Date.now();
+      // Guard against turning device clock backward
+      if (now > (state.license.lastSeenAt || 0)) {
+        state.license.lastSeenAt = now;
+        saveState();
+      }
+      const effectiveNow = Math.max(now, state.license.lastSeenAt || now);
+
+      if (state.license.isLifetime) {
+        updateTrialBadges('Lifetime Pro', false, null);
+        hideTrialLock();
+        return true;
+      }
+
+      const msLeft = state.license.expiresAt - effectiveNow;
+      const daysLeft = Math.max(0, Math.ceil(msLeft / MS_PER_DAY));
+      const expired = msLeft <= 0;
+
+      if (expired) {
+        updateTrialBadges('Expired', true, 0);
+        showTrialLock();
+        return false;
+      } else {
+        const shortLabel = state.license.planLabel.includes('Trial')
+          ? `Trial: ${daysLeft}d left`
+          : `Active: ${daysLeft}d left`;
+        updateTrialBadges(shortLabel, false, daysLeft);
+        hideTrialLock();
+        return true;
+      }
+    }
+
+    function updateTrialBadges(badgeText, isExpired, daysLeft) {
+      const headerBadge = document.getElementById('headerTrialBadge');
+      const loginPill = document.getElementById('loginTrialPill');
+      const settingsStatus = document.getElementById('settingsLicenseStatus');
+      const settingsDetail = document.getElementById('settingsLicenseDetail');
+
+      if (headerBadge) {
+        headerBadge.textContent = badgeText;
+        headerBadge.className = isExpired
+          ? 'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700'
+          : state.license.isLifetime || !state.license.planLabel.includes('Trial')
+            ? 'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+            : 'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      }
+      if (loginPill) {
+        loginPill.textContent = isExpired ? 'Trial Ended — Unlock Required' : `${state.license.planLabel} (${badgeText})`;
+      }
+      if (settingsStatus && settingsDetail) {
+        settingsStatus.textContent = state.license.isLifetime ? 'Lifetime Pro' : badgeText;
+        settingsDetail.textContent = state.license.isLifetime
+          ? 'Unlimited access is active on this device.'
+          : isExpired
+            ? 'Your trial period has ended. Enter an activation code below.'
+            : `Valid until ${new Date(state.license.expiresAt).toLocaleDateString()} (${daysLeft} day(s) remaining).`;
+      }
+    }
+
+    function showTrialLock() {
+      const lock = document.getElementById('trialLockScreen');
+      document.getElementById('trialLockSubtext').textContent =
+        `Your 7-day free trial for ${state.settings.shopName} has ended. Enter an activation code to continue billing.`;
+      lock.classList.remove('hidden');
+      lock.classList.add('flex');
+    }
+
+    function hideTrialLock() {
+      const lock = document.getElementById('trialLockScreen');
+      lock.classList.add('hidden');
+      lock.classList.remove('flex');
+    }
+
+    function processCodeString(rawCode) {
+      const code = (rawCode || '').trim().toUpperCase();
+      const plan = UNLOCK_CODES[code];
+      if (!plan) return false;
+
+      const now = Date.now();
+      if (plan.lifetime) {
+        state.license.isLifetime = true;
+        state.license.planLabel = plan.label;
+      } else {
+        const base = Math.max(now, state.license.expiresAt || now);
+        state.license.isLifetime = false;
+        state.license.expiresAt = base + plan.days * MS_PER_DAY;
+        state.license.lastSeenAt = now;
+        state.license.planLabel = plan.label;
+      }
+      saveState();
+      checkTrialStatus();
+      return true;
+    }
+
+    function applyUnlockCode() {
+      const input = document.getElementById('unlockCodeInput');
+      const err = document.getElementById('unlockError');
+      if (processCodeString(input.value)) {
+        input.value = '';
+        err.classList.add('hidden');
+        alert('Activated! Counter is unlocked.');
+      } else {
+        err.classList.remove('hidden');
+      }
+    }
+
+    function applySettingsUnlock() {
+      const input = document.getElementById('settingsUnlockInput');
+      if (processCodeString(input.value)) {
+        input.value = '';
+        alert('Activation code applied successfully!');
+      } else {
+        alert('Invalid activation code.');
+      }
     }
 
     function initLoginUI() {
@@ -432,6 +650,7 @@
       if (state.settings.customAuthSet) {
         document.getElementById('demoFillBtn').classList.add('hidden');
       }
+      checkTrialStatus();
     }
 
     function fillDemoLogin() {
@@ -457,6 +676,7 @@
     }
 
     function switchTab(tab) {
+      checkTrialStatus();
       ['tables', 'billing', 'items', 'sales', 'settings'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         const nav = document.getElementById('nav-' + t);
@@ -521,7 +741,7 @@
     function openTableOrder(tableId, tableNumber) {
       activeTableId = tableId;
       const existing = state.tables[tableId];
-      currentCart = existing && existing.items ? structuredClone(existing.items) : [];
+      currentCart = existing && existing.items ? cloneObj(existing.items) : [];
       document.getElementById('discountInput').value = 0;
       setPayMode('Cash', false);
       updateContextHeaders(`Table ${tableNumber}`);
@@ -549,7 +769,7 @@
         delete state.tables[activeTableId];
       } else {
         state.tables[activeTableId] = {
-          items: structuredClone(currentCart),
+          items: cloneObj(currentCart),
           updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         };
       }
@@ -583,7 +803,7 @@
 
       if (activeTableId) {
         state.tables[activeTableId] = {
-          items: structuredClone(currentCart),
+          items: cloneObj(currentCart),
           updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         };
         saveState();
@@ -596,7 +816,7 @@
       if (currentCart[idx].qty <= 0) currentCart.splice(idx, 1);
       if (activeTableId) {
         if (currentCart.length === 0) delete state.tables[activeTableId];
-        else state.tables[activeTableId].items = structuredClone(currentCart);
+        else state.tables[activeTableId].items = cloneObj(currentCart);
         saveState();
       }
       renderCart();
@@ -619,7 +839,6 @@
       renderCart();
     }
 
-    // Automatically open UPI QR modal when UPI is chosen
     function setPayMode(mode, autoShowQr = false) {
       payMode = mode;
       ['Cash', 'UPI', 'Card'].forEach(m => {
@@ -709,8 +928,8 @@
       modal.classList.remove('flex');
     }
 
-    // SETTLE BILL & OPEN POST-SETTLEMENT RECEIPT MODAL
     function completeBill() {
+      if (!checkTrialStatus()) return;
       if (currentCart.length === 0) return alert('Add items before settling.');
       closeUpiModal();
 
@@ -726,7 +945,7 @@
         guest,
         phone,
         mode: payMode,
-        items: structuredClone(currentCart),
+        items: cloneObj(currentCart),
         subtotal,
         discount,
         tax: taxOn ? tax : 0,
@@ -834,7 +1053,6 @@
       });
     }
 
-    // MENU MANAGEMENT
     function addMenuItem() {
       const name = document.getElementById('newItemName').value.trim();
       const price = Number(document.getElementById('newItemPrice').value);
@@ -865,7 +1083,6 @@
       `).join('');
     }
 
-    // SALES HISTORY, BREAKDOWN & DELETE MISTAKE BILLS
     function deleteSaleBill(index) {
       const bill = state.sales[index];
       if (!bill) return;
@@ -876,10 +1093,7 @@
     }
 
     function renderSales() {
-      let total = 0;
-      let cashTotal = 0;
-      let upiTotal = 0;
-      let cardTotal = 0;
+      let total = 0, cashTotal = 0, upiTotal = 0, cardTotal = 0;
 
       state.sales.forEach(b => {
         const amt = Number(b.total) || 0;
@@ -916,7 +1130,6 @@
       `).join('');
     }
 
-    // SETTINGS & BACKUP
     function loadSettingsForm() {
       document.getElementById('setShopName').value = state.settings.shopName;
       document.getElementById('setShopAddress').value = state.settings.shopAddress || '';
@@ -924,6 +1137,7 @@
       document.getElementById('setTableCount').value = state.settings.tableCount;
       document.getElementById('setLoginUser').value = state.settings.loginUser;
       document.getElementById('setLoginPass').value = state.settings.loginPass;
+      checkTrialStatus();
     }
 
     function saveSettings() {
@@ -954,7 +1168,8 @@
       reader.onload = (e) => {
         try {
           const imported = JSON.parse(e.target.result);
-          state = { ...structuredClone(defaultState), ...imported };
+          const currentLic = state.license;
+          state = { ...cloneObj(defaultState), ...imported, license: imported.license || currentLic };
           saveState();
           refreshAll();
           alert('Backup restored successfully.');
@@ -972,6 +1187,7 @@
       renderCart();
     }
 
+    applyUrlPrefill();
     initLoginUI();
   </script>
 </body>
