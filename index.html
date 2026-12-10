@@ -364,4 +364,1548 @@
       <section id="tab-settings" class="tab-section hidden space-y-5 max-w-4xl mx-auto">
 
         <!-- CARD 1 (VERY TOP): UPI App & Bank Account Linking -->
-        <div id="settings-upi-card" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6 transit
+        <div id="settings-upi-card" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6 transition">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">UPI App &amp; Bank Account Linking</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Link your shop's UPI app or bank account to auto-generate exact-amount QR codes.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Auto QR Active</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-7 space-y-4">
+              <!-- Prominent UPI App Dropdown -->
+              <div>
+                <label for="set-upi-app" class="block text-xs font-bold text-slate-700 mb-1.5">UPI App</label>
+                <select
+                  id="set-upi-app"
+                  onchange="handleUpiAppChange()"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                >
+                  <option value="PhonePe">PhonePe</option>
+                  <option value="PhonePe Business">PhonePe Business</option>
+                  <option value="Google Pay (GPay)">Google Pay (GPay)</option>
+                  <option value="GPay for Business">GPay for Business</option>
+                  <option value="Paytm">Paytm</option>
+                  <option value="Paytm for Business">Paytm for Business</option>
+                  <option value="BHIM UPI">BHIM UPI</option>
+                  <option value="Amazon Pay">Amazon Pay</option>
+                  <option value="BharatPe">BharatPe</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <!-- Link Mode Toggle -->
+              <div>
+                <span class="block text-xs font-bold text-slate-700 mb-1.5">Link Mode</span>
+                <div class="inline-flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
+                  <button type="button" id="upi-mode-vpa" onclick="setUpiLinkMode('vpa')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition">UPI ID</button>
+                  <button type="button" id="upi-mode-bank" onclick="setUpiLinkMode('bank')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition">Bank Account + IFSC</button>
+                </div>
+              </div>
+
+              <!-- Payee & Bank Name -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="set-upi-payee" class="block text-xs font-semibold text-slate-700 mb-1">Payee / Account Holder Name</label>
+                  <input id="set-upi-payee" type="text" oninput="renderSettingsUpiPreview()" placeholder="e.g. Brew & Bake Cafe" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+                </div>
+                <div>
+                  <label for="set-upi-bank" class="block text-xs font-semibold text-slate-700 mb-1">Bank Name</label>
+                  <input id="set-upi-bank" type="text" oninput="renderSettingsUpiPreview()" placeholder="e.g. HDFC Bank / SBI" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+                </div>
+              </div>
+
+              <!-- UPI ID Section -->
+              <div id="upi-vpa-fields" class="space-y-2">
+                <label for="set-upi-id" class="block text-xs font-semibold text-slate-700">Shop UPI ID (VPA)</label>
+                <input id="set-upi-id" type="text" oninput="renderSettingsUpiPreview()" placeholder="e.g. shop@ybl" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+                <div id="upi-handle-chips" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+              </div>
+
+              <!-- Direct Bank + IFSC Section -->
+              <div id="upi-bank-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="set-bank-acc" class="block text-xs font-semibold text-slate-700 mb-1">Account Number</label>
+                  <input id="set-bank-acc" type="text" oninput="renderSettingsUpiPreview()" placeholder="e.g. 50100123456789" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+                </div>
+                <div>
+                  <label for="set-bank-ifsc" class="block text-xs font-semibold text-slate-700 mb-1">IFSC Code</label>
+                  <input id="set-bank-ifsc" type="text" oninput="this.value=this.value.toUpperCase(); renderSettingsUpiPreview()" placeholder="e.g. HDFC0001234" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onclick="saveUpiSettings()"
+                class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm shadow-indigo-600/20 transition"
+              >
+                Save UPI &amp; Bank Settings
+              </button>
+            </div>
+
+            <!-- Live Verification QR Preview -->
+            <div class="lg:col-span-5 bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col items-center text-center">
+              <p class="text-xs font-bold text-slate-700">Live Verification QR</p>
+              <p id="set-upi-preview-meta" class="text-[11px] text-slate-500 mt-0.5 mb-3"></p>
+              <div id="settings-upi-qr-box" class="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs min-h-[156px] min-w-[156px] flex items-center justify-center"></div>
+              <p id="set-upi-preview-vpa" class="text-[11px] font-mono text-slate-600 mt-2.5 break-all"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 2: Shop Profile & Starter Data -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-4">
+          <h2 class="text-base font-extrabold text-slate-900">Shop Profile &amp; Starter Data</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="set-shop-name" class="block text-xs font-semibold text-slate-700 mb-1">Shop Name</label>
+              <input id="set-shop-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+            </div>
+            <div>
+              <label for="set-shop-tagline" class="block text-xs font-semibold text-slate-700 mb-1">Address / Tagline (Shown on Receipt)</label>
+              <input id="set-shop-tagline" type="text" placeholder="e.g. MG Road, Pune • Freshly Brewed Daily" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+            </div>
+            <div>
+              <label for="set-country-code" class="block text-xs font-semibold text-slate-700 mb-1">Default WhatsApp Country Code</label>
+              <input id="set-country-code" type="text" placeholder="91" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+            </div>
+            <div>
+              <label for="set-default-low-stock" class="block text-xs font-semibold text-slate-700 mb-1">Default Low Stock Threshold</label>
+              <input id="set-default-low-stock" type="number" min="0" placeholder="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button type="button" onclick="saveShopSettings()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Save Shop Profile</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold text-slate-500">Load Demo:</span>
+              <button type="button" onclick="promptTemplateSwitch('cafe')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-xs font-bold border border-slate-200 transition">Café</button>
+              <button type="button" onclick="promptTemplateSwitch('clothing')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-xs font-bold border border-slate-200 transition">Clothing Boutique</button>
+              <button type="button" onclick="promptTemplateSwitch('blank')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 text-xs font-bold border border-slate-200 transition">Fresh Blank</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 3: 1-Click Data Backup & Restore -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">1-Click Data Backup &amp; Restore</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Export all items, sales, settings, and credentials to a safe .json file.</p>
+            </div>
+            <span id="backup-status-badge" class="px-3 py-1 rounded-full text-[11px] font-bold">Not backed up yet</span>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onclick="downloadBackupJSON()"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm shadow-emerald-600/20 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+              </svg>
+              Download Full Backup (.json)
+            </button>
+
+            <label class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12" />
+              </svg>
+              Upload &amp; Restore (.json)
+              <input id="restore-file-input" type="file" accept=".json,application/json" onchange="handleRestoreFileSelect(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- CARD 4: Access & Security -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Access &amp; Security</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Change staff login credentials or lock the counter immediately.</p>
+            </div>
+            <button type="button" onclick="lockCounter()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">Lock Counter</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="set-auth-user" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+              <input id="set-auth-user" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+            </div>
+            <div>
+              <label for="set-auth-pass" class="block text-xs font-semibold text-slate-700 mb-1">Passcode</label>
+              <input id="set-auth-pass" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+            </div>
+          </div>
+          <button type="button" onclick="saveAuthSettings()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Update Credentials</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================================================================= -->
+    <!-- MOBILE FLOATING BILL BAR (< md, sits cleanly at bottom-[72px])    -->
+    <!-- ================================================================= -->
+    <div id="mobile-bill-bar" class="md:hidden fixed bottom-[72px] inset-x-0 z-30 px-3 pointer-events-none">
+      <button
+        type="button"
+        onclick="openMobileDrawer()"
+        class="pointer-events-auto w-full py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-between shadow-lg shadow-indigo-600/30 transition"
+      >
+        <div class="flex items-center gap-2">
+          <span id="mobile-bar-count" class="px-2 py-0.5 rounded-lg bg-white/20 text-xs font-extrabold">0 items</span>
+          <span class="text-sm font-bold">View Current Bill</span>
+        </div>
+        <span id="mobile-bar-total" class="text-base font-extrabold">₹0</span>
+      </button>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- INSTAGRAM-STYLE BOTTOM DOCK (Symbol on top + Text label below)    -->
+    <!-- ================================================================= -->
+    <nav
+      aria-label="Primary Navigation"
+      class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-30"
+    >
+      <div class="max-w-lg mx-auto h-16 px-2 grid grid-cols-4 items-center">
+        <!-- 1. Billing -->
+        <button
+          type="button"
+          data-nav-tab="billing"
+          onclick="switchTab('billing')"
+          class="nav-btn h-full flex flex-col items-center justify-center active:scale-95 transition text-slate-500 hover:text-slate-800"
+        >
+          <svg class="icon-outline w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m-6 4h6m-6 4h4M6 3h12a1 1 0 011 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 011-1z" />
+          </svg>
+          <svg class="icon-filled hidden w-6 h-6 text-indigo-600" fill="currentColor" viewBox="0 0 24 24">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M6 2a2 2 0 00-2 2v17a1 1 0 001.555.832L8 20.202l2.445 1.63a1 1 0 001.11 0L14 20.202l2.445 1.63a1 1 0 001.11 0L20 20.202V4a2 2 0 00-2-2H6zm2.5 5a1 1 0 000 2h7a1 1 0 100-2h-7zm0 4a1 1 0 000 2h7a1 1 0 100-2h-7zm0 4a1 1 0 000 2h4a1 1 0 100-2h-4z" />
+          </svg>
+          <span class="nav-label text-[11px] leading-tight mt-1 font-medium">Billing</span>
+        </button>
+
+        <!-- 2. Inventory -->
+        <button
+          type="button"
+          data-nav-tab="inventory"
+          onclick="switchTab('inventory')"
+          class="nav-btn h-full flex flex-col items-center justify-center active:scale-95 transition text-slate-500 hover:text-slate-800"
+        >
+          <svg class="icon-outline w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          <svg class="icon-filled hidden w-6 h-6 text-indigo-600" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12.447 2.106a1 1 0 00-.894 0l-8 4A1 1 0 003 7v10a1 1 0 00.553.894l8 4a1 1 0 00.894 0l8-4A1 1 0 0021 17V7a1 1 0 00-.553-.894l-8-4zM12 4.118L17.764 7 12 9.882 6.236 7 12 4.118zM5 8.618l6 3v7.764l-6-3V8.618zm14 7.764l-6 3v-7.764l6-3v7.764z" />
+          </svg>
+          <span class="nav-label text-[11px] leading-tight mt-1 font-medium">Inventory</span>
+        </button>
+
+        <!-- 3. Sales -->
+        <button
+          type="button"
+          data-nav-tab="sales"
+          onclick="switchTab('sales')"
+          class="nav-btn h-full flex flex-col items-center justify-center active:scale-95 transition text-slate-500 hover:text-slate-800"
+        >
+          <svg class="icon-outline w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M6 16v-5a1 1 0 011-1h2a1 1 0 011 1v5m2 0V6a1 1 0 011-1h2a1 1 0 011 1v10m2 0v-7a1 1 0 011-1h1a1 1 0 011 1v7" />
+          </svg>
+          <svg class="icon-filled hidden w-6 h-6 text-indigo-600" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M5 11a1.5 1.5 0 011.5-1.5h1A1.5 1.5 0 019 11v7H5v-7zm5.5-6A1.5 1.5 0 0112 3.5h1A1.5 1.5 0 0114.5 5v13h-4V5zm5.5 4a1.5 1.5 0 011.5-1.5h1A1.5 1.5 0 0120 9v9h-4V9zM3 20a1 1 0 011-1h16a1 1 0 110 2H4a1 1 0 01-1-1z" />
+          </svg>
+          <span class="nav-label text-[11px] leading-tight mt-1 font-medium">Sales</span>
+        </button>
+
+        <!-- 4. Settings -->
+        <button
+          type="button"
+          data-nav-tab="settings"
+          onclick="switchTab('settings')"
+          class="nav-btn h-full flex flex-col items-center justify-center active:scale-95 transition text-slate-500 hover:text-slate-800"
+        >
+          <svg class="icon-outline w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <svg class="icon-filled hidden w-6 h-6 text-indigo-600" fill="currentColor" viewBox="0 0 24 24">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M11.078 2.25c-.917 0-1.699.663-1.85 1.567L9.05 4.889c-.02.12-.115.26-.297.348a7.493 7.493 0 00-.986.57c-.166.115-.334.126-.45.083L6.3 5.508a1.875 1.875 0 00-2.282.819l-.922 1.597a1.875 1.875 0 00.432 2.385l.84.692c.095.078.17.229.154.43a7.598 7.598 0 000 1.139c.015.2-.059.352-.153.43l-.841.692a1.875 1.875 0 00-.432 2.385l.922 1.597a1.875 1.875 0 002.282.818l1.019-.382c.115-.043.283-.031.45.082.312.214.641.405.985.57.182.088.277.228.297.35l.178 1.071c.151.904.933 1.567 1.85 1.567h1.844c.916 0 1.699-.663 1.85-1.567l.178-1.072c.02-.12.114-.26.297-.349.344-.165.673-.356.985-.57.167-.114.335-.125.45-.082l1.02.382a1.875 1.875 0 002.28-.819l.923-1.597a1.875 1.875 0 00-.432-2.385l-.84-.692c-.095-.078-.17-.229-.154-.43a7.614 7.614 0 000-1.139c-.016-.2.059-.352.153-.43l.84-.692c.708-.582.891-1.59.433-2.385l-.922-1.597a1.875 1.875 0 00-2.282-.818l-1.02.382c-.114.043-.282.031-.449-.083a7.49 7.49 0 00-.985-.57c-.183-.087-.277-.227-.297-.348l-.179-1.072a1.875 1.875 0 00-1.85-1.567h-1.843zM12 15.75a3.75 3.75 0 100-7.5 3.75 3.75 0 000 7.5z" />
+          </svg>
+          <span class="nav-label text-[11px] leading-tight mt-1 font-medium">Settings</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. MODALS & DRAWERS                                                   -->
+  <!-- ===================================================================== -->
+
+  <!-- Mobile Slide-Up Bill Drawer -->
+  <div id="mobile-bill-drawer" class="hidden fixed inset-0 z-40 md:hidden">
+    <div onclick="closeMobileDrawer()" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="absolute bottom-0 inset-x-0 max-h-[90vh] bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
+        <span class="text-sm font-extrabold text-slate-900">Current Bill</span>
+        <button type="button" onclick="closeMobileDrawer()" class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">Close</button>
+      </div>
+      <div id="mobile-cart-container" class="overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Enlarged Customer-Facing UPI QR Modal -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 text-center space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Scan &amp; Pay via UPI</span>
+        <button type="button" onclick="closeModal('qr-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs">✕</button>
+      </div>
+      <div>
+        <h3 id="qr-modal-shop" class="text-lg font-extrabold text-slate-900">Shop Name</h3>
+        <p id="qr-modal-meta" class="text-xs text-slate-500 font-medium mt-0.5"></p>
+      </div>
+      <div class="py-2 px-5 rounded-2xl bg-emerald-50 border border-emerald-200 inline-block">
+        <p class="text-[11px] font-semibold text-emerald-700 uppercase tracking-wide">Amount Payable</p>
+        <p id="qr-modal-amount" class="text-3xl font-extrabold text-emerald-800">₹0</p>
+      </div>
+      <div id="qr-modal-canvas" class="mx-auto bg-white p-3 rounded-2xl border border-slate-200 shadow-xs inline-flex items-center justify-center min-h-[220px] min-w-[220px]"></div>
+      <p id="qr-modal-vpa" class="text-xs font-mono text-slate-500 break-all"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="closeModal('qr-modal')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Back</button>
+        <button type="button" onclick="completeBillFromQrModal()" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/25">Paid → Complete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thermal-Style Digital Receipt Modal -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <span class="text-sm font-extrabold text-slate-900">Digital Receipt</span>
+        <button type="button" onclick="closeModal('receipt-modal')" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs">✕</button>
+      </div>
+
+      <!-- Printable Thermal Receipt Area -->
+      <div id="receipt-print-area" class="p-5 bg-white text-slate-800">
+        <div class="text-center border-b border-dashed border-slate-300 pb-3 mb-3">
+          <h3 id="rec-shop-name" class="text-lg font-extrabold text-slate-900">Shop Name</h3>
+          <p id="rec-shop-tagline" class="hidden text-[11px] text-slate-500 mt-0.5"></p>
+          <p class="text-xs text-slate-500 mt-1">Bill #<span id="rec-bill-no" class="font-bold font-mono text-slate-700"></span></p>
+          <p id="rec-datetime" class="text-[11px] text-slate-500"></p>
+          <span id="rec-payment-badge" class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">UPI</span>
+        </div>
+
+        <div id="rec-items-list" class="space-y-1.5 text-xs border-b border-dashed border-slate-300 pb-3 mb-3"></div>
+
+        <div class="space-y-1 text-xs">
+          <div class="flex justify-between text-slate-600">
+            <span>Subtotal</span>
+            <span id="rec-subtotal">₹0</span>
+          </div>
+          <div id="rec-discount-row" class="hidden flex justify-between text-emerald-600 font-semibold">
+            <span id="rec-discount-label">Discount</span>
+            <span id="rec-discount">-₹0</span>
+          </div>
+          <div class="flex justify-between text-base font-extrabold text-slate-900 pt-1.5 border-t border-slate-200">
+            <span>Grand Total</span>
+            <span id="rec-total">₹0</span>
+          </div>
+        </div>
+        <p class="text-center text-[11px] text-slate-400 mt-4">Thank you for visiting!</p>
+      </div>
+
+      <!-- WhatsApp Number Input & Actions -->
+      <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+        <div>
+          <label for="rec-wa-phone" class="block text-[11px] font-bold text-slate-600 mb-1">Customer WhatsApp Number</label>
+          <input
+            id="rec-wa-phone"
+            type="tel"
+            oninput="updateReceiptWhatsAppLink()"
+            placeholder="Enter 10-digit WhatsApp number"
+            class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+          />
+          <p id="rec-wa-prompt" class="hidden text-[11px] text-amber-700 font-semibold mt-1">Enter a customer WhatsApp number above to send directly.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="window.print()" class="py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold transition">Print Receipt</button>
+          <button type="button" onclick="copyReceiptText()" class="py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold transition">Copy Bill Text</button>
+        </div>
+
+        <!-- Prominent Green WhatsApp Button (#25D366) -->
+        <a
+          id="rec-wa-link"
+          href="https://wa.me/"
+          target="_blank"
+          rel="noopener noreferrer"
+          onclick="return handleWhatsAppClick(event)"
+          class="w-full py-3 px-4 rounded-xl text-white font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md transition hover:opacity-95"
+          style="background-color: #25D366;"
+        >
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+            <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.391c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.188.109-1.922-.125-.453-.141-1.031-.344-1.766-.656-3.094-1.344-5.109-4.469-5.266-4.672-.156-.203-1.266-1.688-1.266-3.219 0-1.531.797-2.281 1.078-2.594.281-.312.625-.391.828-.391.203 0 .406 0 .594.016.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.312.516-.156.172-.328.391-.469.516-.156.156-.328.328-.141.641.188.312.828 1.375 1.781 2.219 1.219 1.094 2.25 1.438 2.563 1.594.312.156.5.125.688-.078.188-.203.781-.922.984-1.234.203-.312.422-.266.703-.156.281.109 1.797.844 2.109 1 .312.156.516.234.594.359.078.125.078.734-.172 1.438z"/>
+          </svg>
+          <span>Send Bill on WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Inventory Item Modal -->
+  <div id="item-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="item-modal-title" class="text-base font-extrabold text-slate-900">Add New Item</h3>
+        <button type="button" onclick="closeModal('item-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs">✕</button>
+      </div>
+      <form id="item-form" onsubmit="saveItemForm(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="item-id" />
+        <div>
+          <label for="item-name" class="block text-xs font-semibold text-slate-700 mb-1">Item Name *</label>
+          <input id="item-name" type="text" required placeholder="e.g. Cappuccino" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="item-category" class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+            <input id="item-category" type="text" required placeholder="e.g. Coffee" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+          </div>
+          <div>
+            <label for="item-variant" class="block text-xs font-semibold text-slate-700 mb-1">Variant / Size</label>
+            <input id="item-variant" type="text" placeholder="e.g. Regular / M" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="item-price" class="block text-xs font-semibold text-slate-700 mb-1">Selling Price (₹) *</label>
+            <input id="item-price" type="number" min="0" step="0.01" required placeholder="120" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+          </div>
+          <div>
+            <label for="item-cost" class="block text-xs font-semibold text-slate-700 mb-1">Cost Price (₹)</label>
+            <input id="item-cost" type="number" min="0" step="0.01" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none pt-1">
+          <input id="item-unlimited" type="checkbox" onchange="toggleItemStockInputs()" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>Unlimited Stock (Made-to-Order / Service)</span>
+        </label>
+        <div id="item-stock-fields" class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="item-stock" class="block text-xs font-semibold text-slate-700 mb-1">Stock Qty</label>
+            <input id="item-stock" type="number" min="0" value="20" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+          </div>
+          <div>
+            <label for="item-low" class="block text-xs font-semibold text-slate-700 mb-1">Low Stock Threshold</label>
+            <input id="item-low" type="number" min="0" value="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('item-modal')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Restore Backup Confirmation Modal -->
+  <div id="restore-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Confirm Backup Restore</h3>
+        <button type="button" onclick="closeModal('restore-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-xs">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">Restoring this backup will replace your current items, bills, and settings. Review details below:</p>
+      <div id="restore-preview-box" class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-1.5 text-xs"></div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="downloadBackupJSON()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">Backup Current First</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('restore-modal')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="button" onclick="confirmRestoreBackup()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Restore Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Confirmation Modal (Never uses alert() or confirm()) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 space-y-4">
+      <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">Confirm Action</h3>
+      <p id="confirm-message" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('confirm-modal')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+        <button type="button" id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-36 md:bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl transition"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. APPLICATION JAVASCRIPT                                             -->
+  <!-- ===================================================================== -->
+  <script>
+    /* =====================================================================
+       SAFE STORAGE WRAPPER (Crash-proof in sandboxed iframes)
+       ===================================================================== */
+    const safeStorage = (() => {
+      const memLocal = new Map();
+      const memSession = new Map();
+
+      function makeStore(kind, fallback) {
+        return {
+          getItem(key) {
+            try { return window[kind].getItem(key); }
+            catch (e) { return fallback.has(key) ? fallback.get(key) : null; }
+          },
+          setItem(key, val) {
+            try { window[kind].setItem(key, String(val)); }
+            catch (e) { fallback.set(key, String(val)); }
+          },
+          removeItem(key) {
+            try { window[kind].removeItem(key); }
+            catch (e) { fallback.delete(key); }
+          }
+        };
+      }
+
+      return {
+        local: makeStore('localStorage', memLocal),
+        session: makeStore('sessionStorage', memSession)
+      };
+    })();
+
+    const STORAGE_KEY = 'quickcounter_polished_v1';
+    const SESSION_KEY = 'quickcounter_polished_unlocked';
+
+    const UPI_HANDLES = {
+      'PhonePe': ['@ybl', '@ibl', '@axl'],
+      'PhonePe Business': ['@ybl', '@axl', '@ibl'],
+      'Google Pay (GPay)': ['@okhdfcbank', '@okicici', '@oksbi', '@okaxis'],
+      'GPay for Business': ['@okbizaxis', '@okbizicici', '@okbizhdfc'],
+      'Paytm': ['@paytm', '@ptyes', '@ptaxis', '@ptsbi'],
+      'Paytm for Business': ['@paytm', '@ptyes'],
+      'BHIM UPI': ['@upi'],
+      'Amazon Pay': ['@apl', '@yapl', '@rapl'],
+      'BharatPe': ['@bharatpe', '@yesbank'],
+      'Other': ['@upi', '@sbi', '@hdfcbank', '@icici']
+    };
+
+    /* =====================================================================
+       UTILITIES
+       ===================================================================== */
+    function $(id) { return document.getElementById(id); }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtMoney(num) {
+      const n = Number(num) || 0;
+      const rounded = Math.round(n * 100) / 100;
+      return '₹' + (Number.isInteger(rounded) ? rounded.toLocaleString('en-IN') : rounded.toFixed(2));
+    }
+
+    function getTodayDateKey() {
+      const d = new Date();
+      const yy = String(d.getFullYear()).slice(-2);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yy}-${mm}-${dd}`;
+    }
+
+    function formatDateTime(ts) {
+      return new Date(ts).toLocaleString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function closeModal(id) {
+      const el = $(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      $('confirm-title').textContent = title;
+      $('confirm-message').textContent = message;
+      $('confirm-ok-btn').onclick = () => {
+        closeModal('confirm-modal');
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+      $('confirm-modal').classList.remove('hidden');
+    }
+
+    /* =====================================================================
+       STARTER TEMPLATES & DEFAULT STATE
+       ===================================================================== */
+    function buildTemplateData(templateKey) {
+      const todayKey = getTodayDateKey();
+      const now = Date.now();
+
+      if (templateKey === 'clothing') {
+        return {
+          shopName: 'Urban Thread Boutique',
+          tagline: 'Fashion Street • Style Every Day',
+          items: [
+            { id: 'c1', name: 'Cotton Oversized Tee', category: 'Tops', variant: 'L', cost: 280, price: 599, stock: 14, lowStock: 4, unlimited: false },
+            { id: 'c2', name: 'Slim Fit Denim Jeans', category: 'Bottoms', variant: '32', cost: 650, price: 1299, stock: 8, lowStock: 3, unlimited: false },
+            { id: 'c3', name: 'Linen Summer Shirt', category: 'Tops', variant: 'M', cost: 420, price: 899, stock: 3, lowStock: 4, unlimited: false },
+            { id: 'c4', name: 'Floral Midi Dress', category: 'Dresses', variant: 'S', cost: 550, price: 1199, stock: 0, lowStock: 3, unlimited: false },
+            { id: 'c5', name: 'Canvas Tote Bag', category: 'Accessories', variant: 'Std', cost: 150, price: 349, stock: 22, lowStock: 5, unlimited: false },
+            { id: 'c6', name: 'Alteration Service', category: 'Services', variant: 'Basic', cost: 0, price: 150, stock: 0, lowStock: 0, unlimited: true }
+          ],
+          sales: [],
+          dailyBillCounters: {}
+        };
+      }
+
+      if (templateKey === 'blank') {
+        return {
+          shopName: 'My Shop',
+          tagline: '',
+          items: [],
+          sales: [],
+          dailyBillCounters: {}
+        };
+      }
+
+      // Default: Café (includes 1 low-stock & 1 out-of-stock item + 2 sample bills for today)
+      return {
+        shopName: 'Brew & Bake Café',
+        tagline: 'Freshly Brewed & Baked Daily',
+        items: [
+          { id: 'i1', name: 'Cappuccino', category: 'Coffee', variant: 'Regular', cost: 45, price: 140, stock: 40, lowStock: 8, unlimited: true },
+          { id: 'i2', name: 'Iced Latte', category: 'Coffee', variant: 'Large', cost: 55, price: 160, stock: 30, lowStock: 8, unlimited: true },
+          { id: 'i3', name: 'Masala Chai', category: 'Tea', variant: 'Cup', cost: 15, price: 50, stock: 50, lowStock: 10, unlimited: true },
+          { id: 'i4', name: 'Butter Croissant', category: 'Bakery', variant: 'Fresh', cost: 40, price: 110, stock: 4, lowStock: 5, unlimited: false },
+          { id: 'i5', name: 'Choco Brownie', category: 'Bakery', variant: 'Warm', cost: 42, price: 120, stock: 12, lowStock: 4, unlimited: false },
+          { id: 'i6', name: 'Blueberry Muffin', category: 'Bakery', variant: '1 pc', cost: 35, price: 95, stock: 0, lowStock: 4, unlimited: false },
+          { id: 'i7', name: 'Paneer Grilled Sandwich', category: 'Snacks', variant: '2 pcs', cost: 65, price: 160, stock: 9, lowStock: 3, unlimited: false },
+          { id: 'i8', name: 'Cold Coffee', category: 'Coffee', variant: '350 ml', cost: 50, price: 150, stock: 25, lowStock: 5, unlimited: true }
+        ],
+        sales: [
+          {
+            id: 'sale_demo_2',
+            billNumber: `${todayKey}-002`,
+            timestamp: now - 30 * 60 * 1000,
+            items: [
+              { itemId: 'i2', name: 'Iced Latte', variant: 'Large', price: 160, cost: 55, qty: 2 },
+              { itemId: 'i4', name: 'Butter Croissant', variant: 'Fresh', price: 110, cost: 40, qty: 1 }
+            ],
+            subtotal: 430,
+            discountType: 'percent',
+            discountValue: 10,
+            discountAmount: 43,
+            total: 387,
+            paymentMode: 'UPI',
+            customerPhone: '',
+            voided: false
+          },
+          {
+            id: 'sale_demo_1',
+            billNumber: `${todayKey}-001`,
+            timestamp: now - 90 * 60 * 1000,
+            items: [
+              { itemId: 'i1', name: 'Cappuccino', variant: 'Regular', price: 140, cost: 45, qty: 1 },
+              { itemId: 'i5', name: 'Choco Brownie', variant: 'Warm', price: 120, cost: 42, qty: 1 }
+            ],
+            subtotal: 260,
+            discountType: 'flat',
+            discountValue: 0,
+            discountAmount: 0,
+            total: 260,
+            paymentMode: 'Cash',
+            customerPhone: '',
+            voided: false
+          }
+        ],
+        dailyBillCounters: { [todayKey]: 2 }
+      };
+    }
+
+    function createDefaultState(templateKey = 'cafe') {
+      const tpl = buildTemplateData(templateKey);
+      return {
+        template: templateKey,
+        settings: {
+          shopName: tpl.shopName,
+          shopTagline: tpl.tagline,
+          countryCode: '91',
+          defaultLowStock: 5,
+          upiApp: 'PhonePe',
+          upiLinkMode: 'vpa',
+          upiPayee: tpl.shopName,
+          upiBankName: 'HDFC Bank',
+          upiId: 'brewbake@ybl',
+          bankAccount: '',
+          bankIfsc: ''
+        },
+        auth: {
+          username: 'admin',
+          passcode: '1234'
+        },
+        items: tpl.items,
+        sales: tpl.sales,
+        dailyBillCounters: tpl.dailyBillCounters,
+        lastBackupAt: null
+      };
+    }
+
+    /* =====================================================================
+       APPLICATION STATE
+       ===================================================================== */
+    let state = loadState();
+    let activeTab = 'billing';
+    let billingCategory = 'All';
+    let salesPeriod = 'today';
+
+    let cart = []; // [{ itemId, qty }]
+    let cartDiscountType = 'flat'; // 'flat' (₹) | 'percent' (%)
+    let cartDiscountValue = '';
+    let cartPaymentMode = 'UPI';
+    let cartCustomerPhone = '';
+
+    let invAllOpen = false;
+    let invLowOpen = false;
+    let activeReceiptSale = null;
+    let pendingRestoreData = null;
+
+    function loadState() {
+      try {
+        const raw = safeStorage.local.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState('cafe');
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.settings || !Array.isArray(parsed.items)) return createDefaultState('cafe');
+        parsed.auth = parsed.auth || { username: 'admin', passcode: '1234' };
+        parsed.sales = Array.isArray(parsed.sales) ? parsed.sales : [];
+        parsed.dailyBillCounters = parsed.dailyBillCounters || {};
+        parsed.settings.upiApp = parsed.settings.upiApp || 'PhonePe';
+        parsed.settings.upiLinkMode = parsed.settings.upiLinkMode || 'vpa';
+        parsed.settings.countryCode = parsed.settings.countryCode || '91';
+        parsed.settings.shopTagline = parsed.settings.shopTagline || '';
+        parsed.settings.defaultLowStock = parsed.settings.defaultLowStock != null ? parsed.settings.defaultLowStock : 5;
+        return parsed;
+      } catch (e) {
+        return createDefaultState('cafe');
+      }
+    }
+
+    function saveState() {
+      safeStorage.local.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    /* =====================================================================
+       LOGIN / LOCK
+       ===================================================================== */
+    function isDefaultAuth() {
+      return state.auth.username === 'admin' && state.auth.passcode === '1234';
+    }
+
+    function updateLoginScreenUI() {
+      const usingDefaults = isDefaultAuth();
+      if ($('login-shop-title')) $('login-shop-title').textContent = state.settings.shopName || 'QuickCounter POS';
+      if ($('login-demo-hint')) {
+        $('login-demo-hint').classList.toggle('hidden', !usingDefaults);
+        $('login-demo-hint').setAttribute('aria-hidden', String(!usingDefaults));
+      }
+    }
+
+    function fillDemoLogin() {
+      if (!isDefaultAuth()) return;
+      $('login-username').value = 'admin';
+      $('login-passcode').value = '1234';
+      $('login-error').classList.add('hidden');
+    }
+
+    function toggleLoginPasscode() {
+      const inp = $('login-passcode');
+      const btn = $('login-toggle-pw');
+      if (!inp || !btn) return;
+      const isPw = inp.type === 'password';
+      inp.type = isPw ? 'text' : 'password';
+      btn.textContent = isPw ? 'Hide' : 'Show';
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const u = ($('login-username').value || '').trim();
+      const p = ($('login-passcode').value || '').trim();
+      const remember = $('login-remember').checked;
+
+      if (u === state.auth.username && p === state.auth.passcode) {
+        $('login-error').classList.add('hidden');
+        if (remember) safeStorage.local.setItem(SESSION_KEY, '1');
+        else safeStorage.session.setItem(SESSION_KEY, '1');
+        unlockApp();
+      } else {
+        $('login-error').classList.remove('hidden');
+        const card = $('login-card');
+        if (card) {
+          card.classList.remove('animate-shake');
+          void card.offsetWidth;
+          card.classList.add('animate-shake');
+        }
+      }
+    }
+
+    function unlockApp() {
+      $('login-screen').classList.add('hidden');
+      $('app-shell').classList.remove('hidden');
+      renderAll();
+    }
+
+    function lockCounter() {
+      safeStorage.local.removeItem(SESSION_KEY);
+      safeStorage.session.removeItem(SESSION_KEY);
+      closeMobileDrawer();
+      ['qr-modal', 'receipt-modal', 'item-modal', 'restore-modal', 'confirm-modal'].forEach(closeModal);
+      $('app-shell').classList.add('hidden');
+      $('login-screen').classList.remove('hidden');
+      $('login-passcode').value = '';
+      $('login-error').classList.add('hidden');
+      updateLoginScreenUI();
+    }
+
+    /* =====================================================================
+       INSTAGRAM-STYLE BOTTOM NAVIGATION (Symbol + Label Below)
+       ===================================================================== */
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      const activeSec = $('tab-' + tab);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      const sectionLabels = {
+        billing: 'Billing',
+        inventory: 'Inventory',
+        sales: 'Sales',
+        settings: 'Settings'
+      };
+      if ($('header-section-label')) {
+        $('header-section-label').textContent = sectionLabels[tab] || 'Billing';
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-nav-tab') === tab;
+        btn.className = isCurrent
+          ? 'nav-btn h-full flex flex-col items-center justify-center active:scale-95 transition text-indigo-600'
+          : 'nav-btn h-full flex flex-col items-center justify-center active:scale-95 transition text-slate-500 hover:text-slate-800';
+
+        const outlineIcon = btn.querySelector('.icon-outline');
+        const filledIcon = btn.querySelector('.icon-filled');
+        const labelEl = btn.querySelector('.nav-label');
+
+        if (outlineIcon) outlineIcon.classList.toggle('hidden', isCurrent);
+        if (filledIcon) filledIcon.classList.toggle('hidden', !isCurrent);
+        if (labelEl) {
+          labelEl.className = isCurrent
+            ? 'nav-label text-[11px] leading-tight mt-1 font-semibold text-indigo-600'
+            : 'nav-label text-[11px] leading-tight mt-1 font-medium';
+        }
+      });
+
+      const mobBar = $('mobile-bill-bar');
+      if (mobBar) mobBar.classList.toggle('hidden', tab !== 'billing');
+
+      if (tab === 'billing') {
+        renderBilling();
+      } else if (tab === 'inventory') {
+        renderInventory();
+      } else if (tab === 'sales') {
+        renderSales();
+      } else if (tab === 'settings') {
+        renderSettings();
+      }
+    }
+
+    function openMobileDrawer() {
+      renderCartPanels();
+      const drawer = $('mobile-bill-drawer');
+      if (drawer) drawer.classList.remove('hidden');
+    }
+
+    function closeMobileDrawer() {
+      const drawer = $('mobile-bill-drawer');
+      if (drawer) drawer.classList.add('hidden');
+    }
+
+    function jumpToUpiSettings() {
+      closeMobileDrawer();
+      switchTab('settings');
+      setTimeout(() => {
+        const card = $('settings-upi-card');
+        const sel = $('set-upi-app');
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.remove('highlight-pulse');
+          void card.offsetWidth;
+          card.classList.add('highlight-pulse');
+        }
+        if (sel) sel.focus();
+      }, 80);
+    }
+
+    /* =====================================================================
+       UPI QR UTILITIES (Guarded against slow/offline CDN)
+       ===================================================================== */
+    function getActiveUpiConfig(override) {
+      const s = override || state.settings;
+      const mode = s.upiLinkMode || 'vpa';
+      const payee = (s.upiPayee || s.shopName || 'Shop').trim();
+      const app = s.upiApp || 'PhonePe';
+      const bank = (s.upiBankName || '').trim();
+      let vpa = '';
+
+      if (mode === 'bank') {
+        const acc = (s.bankAccount || '').replace(/\s+/g, '');
+        const ifsc = (s.bankIfsc || '').replace(/\s+/g, '').toUpperCase();
+        if (acc && ifsc) vpa = `${acc}@${ifsc}.ifsc.npci`;
+      } else {
+        vpa = (s.upiId || '').trim();
+      }
+
+      return { mode, payee, app, bank, vpa, isValid: Boolean(vpa && vpa.includes('@')) };
+    }
+
+    function buildUpiUri(amount, note, override) {
+      const cfg = getActiveUpiConfig(override);
+      if (!cfg.isValid) return '';
+      const params = [
+        `pa=${encodeURIComponent(cfg.vpa)}`,
+        `pn=${encodeURIComponent(cfg.payee)}`,
+        `cu=INR`
+      ];
+      if (amount > 0) params.push(`am=${(Math.round(amount * 100) / 100).toFixed(2)}`);
+      if (note) params.push(`tn=${encodeURIComponent(note)}`);
+      return `upi://pay?${params.join('&')}`;
+    }
+
+    function renderQrInto(containerEl, text, size) {
+      if (!containerEl) return;
+      containerEl.innerHTML = '';
+      if (!text) {
+        containerEl.innerHTML = `<div class="text-[11px] text-slate-400 font-semibold text-center px-3 py-4">Add UPI ID or Bank+IFSC<br/>in Settings to generate QR</div>`;
+        return;
+      }
+      if (typeof QRCode === 'undefined') {
+        containerEl.innerHTML = `<div class="text-[11px] text-amber-700 font-semibold text-center px-3 py-4">QR offline preview<br/><span class="font-mono text-[10px] break-all">${escapeHtml(text.slice(0, 38))}...</span></div>`;
+        return;
+      }
+      try {
+        new QRCode(containerEl, {
+          text: text,
+          width: size,
+          height: size,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        containerEl.innerHTML = `<div class="text-[11px] text-rose-600 font-semibold text-center px-3 py-4">Unable to render QR</div>`;
+      }
+    }
+
+    /* =====================================================================
+       BILLING & CART CALCULATIONS (₹ / % Discount Support)
+       ===================================================================== */
+    function getCartQty(itemId) {
+      const row = cart.find(c => c.itemId === itemId);
+      return row ? row.qty : 0;
+    }
+
+    function calculateCartTotals() {
+      let subtotal = 0;
+      let totalCount = 0;
+      const lines = [];
+
+      cart.forEach(entry => {
+        const item = state.items.find(i => i.id === entry.itemId);
+        if (!item) return;
+        const lineTotal = item.price * entry.qty;
+        subtotal += lineTotal;
+        totalCount += entry.qty;
+        lines.push({ item, qty: entry.qty, lineTotal });
+      });
+
+      const rawVal = parseFloat(cartDiscountValue);
+      let safeVal = isNaN(rawVal) || rawVal < 0 ? 0 : rawVal;
+      let discountAmount = 0;
+
+      if (cartDiscountType === 'percent') {
+        if (safeVal > 100) safeVal = 100;
+        discountAmount = Math.round(((subtotal * safeVal) / 100) * 100) / 100;
+      } else {
+        if (safeVal > subtotal) safeVal = subtotal;
+        discountAmount = Math.round(safeVal * 100) / 100;
+      }
+
+      const grandTotal = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100);
+
+      return {
+        lines,
+        totalCount,
+        subtotal: Math.round(subtotal * 100) / 100,
+        discountType: cartDiscountType,
+        discountValue: safeVal,
+        discountAmount,
+        grandTotal
+      };
+    }
+
+    function addToCart(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      const currentQty = getCartQty(itemId);
+      if (!item.unlimited && currentQty >= item.stock) {
+        showToast(`Only ${item.stock} in stock for ${item.name}`);
+        return;
+      }
+      const existing = cart.find(c => c.itemId === itemId);
+      if (existing) existing.qty += 1;
+      else cart.push({ itemId, qty: 1 });
+      renderBillingGrid();
+      renderCartPanels();
+    }
+
+    function decrementFromCart(itemId, ev) {
+      if (ev) ev.stopPropagation();
+      const idx = cart.findIndex(c => c.itemId === itemId);
+      if (idx === -1) return;
+      if (cart[idx].qty > 1) cart[idx].qty -= 1;
+      else cart.splice(idx, 1);
+      renderBillingGrid();
+      renderCartPanels();
+    }
+
+    function clearCart() {
+      cart = [];
+      cartDiscountValue = '';
+      cartCustomerPhone = '';
+      renderBillingGrid();
+      renderCartPanels();
+    }
+
+    function setCartDiscountType(type) {
+      if (cartDiscountType === type) return;
+      cartDiscountType = type;
+      const raw = parseFloat(cartDiscountValue);
+      if (!isNaN(raw)) {
+        if (type === 'percent' && raw > 100) cartDiscountValue = '100';
+      }
+      renderCartPanels();
+    }
+
+    function handleDiscountInput(val, sourcePrefix) {
+      cartDiscountValue = val;
+      const otherPrefix = sourcePrefix === 'desktop' ? 'mobile' : 'desktop';
+      const otherInp = $(`${otherPrefix}-discount-input`);
+      if (otherInp && otherInp.value !== val) otherInp.value = val;
+      updateCartLiveTotalsAndQr();
+    }
+
+    function handleCartPhoneInput(val, sourcePrefix) {
+      cartCustomerPhone = val;
+      const otherPrefix = sourcePrefix === 'desktop' ? 'mobile' : 'desktop';
+      const otherInp = $(`${otherPrefix}-wa-input`);
+      if (otherInp && otherInp.value !== val) otherInp.value = val;
+    }
+
+    function setCartPaymentMode(mode) {
+      cartPaymentMode = mode;
+      renderCartPanels();
+    }
+
+    /* =====================================================================
+       BILLING RENDERERS
+       ===================================================================== */
+    function renderBilling() {
+      renderBillingCategories();
+      renderBillingGrid();
+      renderCartPanels();
+    }
+
+    function renderBillingCategories() {
+      const wrap = $('billing-category-pills');
+      if (!wrap) return;
+      const cats = ['All', ...Array.from(new Set(state.items.map(i => i.category).filter(Boolean)))];
+      if (!cats.includes(billingCategory)) billingCategory = 'All';
+
+      wrap.innerHTML = cats.map(cat => {
+        const active = cat === billingCategory;
+        return `
+          <button
+            type="button"
+            onclick="selectBillingCategory('${escapeHtml(cat)}')"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+              active
+                ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+            }"
+          >${escapeHtml(cat)}</button>
+        `;
+      }).join('');
+    }
+
+    function selectBillingCategory(cat) {
+      billingCategory = cat;
+      renderBillingCategories();
+      renderBillingGrid();
+    }
+
+    function renderBillingGrid() {
+      const grid = $('billing-grid');
+      if (!grid) return;
+      const q = ($('billing-search') ? $('billing-search').value : '').trim().toLowerCase();
+
+      const filtered = state.items.filter(item => {
+        const matchCat = billingCategory === 'All' || item.category === billingCategory;
+        const matchText = !q ||
+          item.name.toLowerCase().includes(q) ||
+          (item.category || '').toLowerCase().includes(q) ||
+          (item.variant || '').toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+            <p class="text-sm font-bold text-slate-700">No items match your filter</p>
+            <p class="text-xs text-slate-500 mt-1">Try another search or add items in Inventory.</p>
+            <button type="button" onclick="switchTab('inventory'); openItemModal();" class="mt-3 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Add Item</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const qty = getCartQty(item.id);
+        const isOut = !item.unlimited && item.stock <= 0;
+        const isLow = !item.unlimited && item.stock > 0 && item.stock <= (item.lowStock || 0);
+
+        return `
+          <div
+            onclick="${isOut ? '' : `addToCart('${escapeHtml(item.id)}')`}"
+            class="relative group rounded-2xl p-3.5 border transition select-none flex flex-col justify-between min-h-[118px] ${
+              isOut
+                ? 'bg-slate-100/80 border-slate-200 opacity-70 cursor-not-allowed'
+                : qty > 0
+                  ? 'bg-indigo-50/40 border-indigo-400 shadow-sm cursor-pointer active:scale-[0.98]'
+                  : 'bg-white border-slate-200/90 hover:border-indigo-300 hover:shadow-sm cursor-pointer active:scale-[0.98]'
+            }"
+          >
+            <!-- Top-left quick undo button when quantity > 0 -->
+            ${qty > 0 ? `
+              <button
+                type="button"
+                onclick="decrementFromCart('${escapeHtml(item.id)}', event)"
+                aria-label="Decrease quantity"
+                class="absolute -top-2 -left-2 w-7 h-7 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm flex items-center justify-center shadow-md z-10 transition active:scale-90"
+              >−</button>
+            ` : ''}
+
+            <!-- Top-right quantity badge -->
+            ${qty > 0 ? `
+              <span class="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold shadow-sm z-10">×${qty}</span>
+            ` : ''}
+
+            <div>
+              <div class="flex items-start justify-between gap-1">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">${escapeHtml(item.category)}</p>
+                ${item.variant ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">${escapeHtml(item.variant)}</span>` : ''}
+              </div>
+              <h3 class="text-sm font-bold mt-1 leading-snug line-clamp-2 ${isOut ? 'text-rose-600' : 'text-slate-900'}">${escapeHtml(item.name)}</h3>
+            </div>
+
+            <div class="flex items-end justify-between gap-1 mt-3 pt-2 border-t border-slate-100">
+              <span class="text-base font-extrabold text-slate-900">${fmtMoney(item.price)}</span>
+              ${
+                item.unlimited
+                  ? `<span class="text-[10px] font-bold text-emerald-600">Fresh</span>`
+                  : isOut
+                    ? `<span class="text-[10px] font-extrabold text-rose-600">Out of stock</span>`
+                    : `<span class="text-[10px] font-bold ${isLow ? 'text-amber-600' : 'text-slate-400'}">${item.stock} left</span>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buildCartHTML(prefix) {
+      const totals = calculateCartTotals();
+      const upiCfg = getActiveUpiConfig();
+
+      const itemsMarkup = totals.lines.length === 0
+        ? `
+          <div class="py-8 px-4 text-center">
+            <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-2.5">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 6h13" />
+              </svg>
+            </div>
+            <p class="text-xs font-bold text-slate-700">Your bill is empty</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Tap items on the left to start billing.</p>
+          </div>
+        `
+        : `
+          <div class="divide-y divide-slate-100 max-h-56 overflow-y-auto px-4">
+            ${totals.lines.map(({ item, qty, lineTotal }) => `
+              <div class="py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.name)}</p>
+                  <p class="text-[11px] text-slate-400">${fmtMoney(item.price)} × ${qty}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="decrementFromCart('${escapeHtml(item.id)}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs">−</button>
+                  <span class="w-5 text-center text-xs font-extrabold text-slate-900">${qty}</span>
+                  <button type="button" onclick="addToCart('${escapeHtml(item.id)}')" class="w-7 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-xs">+</button>
+                </div>
+                <div class="w-16 text-right text-xs font-extrabold text-slate-900 shrink-0">${fmtMoney(lineTotal)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+      const showUpiBox = cartPaymentMode === 'UPI' && totals.grandTotal > 0;
+
+      return `
+        <div class="flex flex-col">
+          <!-- Cart Header -->
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Current Bill</h2>
+              <p class="text-[11px] text-slate-500 font-medium">${totals.totalCount} item${totals.totalCount === 1 ? '' : 's'}</p>
+            </div>
+            ${totals.lines.length > 0 ? `<button type="button" onclick="clearCart()" class="text-[11px] font-bold text-rose-600 hover:text-rose-700 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition">Clear</button>` : ''}
+          </div>
+
+          <!-- Cart Items -->
+          ${itemsMarkup}
+
+          <!-- Billing Summary, Discount Toggle, Payment & Actions -->
+          <div class="p-4 border-t border-slate-100 space-y-3.5 bg-white">
+            <!-- Subtotal -->
+            <div class="flex items-center justify-between text-xs text-slate-600 font-medium">
+              <span>Subtotal</span>
+              <span id="${prefix}-subtotal" class="font-bold text-slate-800">${fmtMoney(totals.subtotal)}</span>
+            </div>
+
+            <!-- Discount Row with ₹ | % Toggle -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-600">Discount</span>
+                <div class="flex items-center gap-1.5">
+                  <!-- Segmented ₹ | % Toggle -->
+                  <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                    <button
+                      type="button"
+                      onclick="setCartDiscountType('flat')"
+                      class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition ${
+                        cartDiscountType === 'flat' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                      }"
+                    >₹</button>
+                    <button
+                      type="button"
+                      onclick="setCartDiscountType('percent')"
+                      class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition ${
+                        cartDiscountType === 'percent' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                      }"
+                    >%</button>
+                  </div>
+
+                  <!-- Discount Value Input -->
+                  <input
+                    id="${prefix}-discount-input"
+                    type="number"
+                    min="0"
+                    max="${cartDiscountType === 'percent' ? '100' : ''}"
+                    step="any"
+                    value="${escapeHtml(cartDiscountValue)}"
+                    oninput="handleDiscountInput(this.value, '${prefix}')"
+                    placeholder="${cartDiscountType === 'percent' ? '0%' : '₹0'}"
+                    class="w-20 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-300 text-right text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                  />
+                </div>
+              </div>
+              <div id="${prefix}-discount-note" class="text-right text-[11px] font-bold text-emerald-600 ${totals.discountAmount > 0 ? '' : 'hidden'}">
+                Saving −${fmtMoney(totals.discountAmount)}${cartDiscountType === 'percent' && totals.discountValue > 0 ? ` (${totals.discountValue}%)` : ''}
+              </div>
+            </div>
+
+            <!-- Grand Total -->
+            <div class="flex items-center justify-between pt-2.5 border-t border-slate-200">
+              <span class="text-sm font-extrabold text-slate-900">Grand Total</span>
+              <span id="${prefix}-grand-total" class="text-xl font-extrabold text-indigo-700">${fmtMoney(totals.grandTotal)}</span>
+            </div>
+
+            <!-- Payment Mode Selector -->
+            <div class="grid grid-cols-3 gap-1.5">
+              ${['UPI', 'Cash', 'Card'].map(mode => `
+                <button
+                  type="button"
+                  onclick="setCartPaymentMode('${mode}')"
+                  class="py-2 rounded-xl text-xs font-bold border transition ${
+                    cartPaymentMode === mode
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }"
+                >${mode}</button>
+              `).join('')}
+            </div>
+
+            <!-- Dynamic UPI QR Box -->
+            <div id="${prefix}-upi-wrapper" class="${showUpiBox ? '' : 'hidden'} rounded-2xl p-3 bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-extrabold text-emerald-800 truncate">${escapeHtml(upiCfg.app)}${upiCfg.bank ? ' • ' + escapeHtml(upiCfg.bank) : ''}</p>
+                  <p class="text-[10px] font-mono text-emerald-700 truncate">${upiCfg.isValid ? escapeHtml(upiCfg.vpa) : 'UPI not linked yet'}</p>
+                </div>
+                <button
+                  type="button"
+                  onclick="jumpToUpiSettings()"
+                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold shrink-0 transition"
+                >Change UPI</button>
+              </div>
+              <div class="flex items-center gap-3">
+                <div
+                  id="${prefix}-cart-qr"
+                  onclick="openEnlargedQrModal()"
+                  title="Tap to enlarge QR"
+                  class="bg-white p-2 rounded-xl border border-emerald-200 cursor-pointer shrink-0 min-w-[96px] min-h-[96px] flex items-center justify-center"
+                ></div>
+                <div class="flex-1 space-y-1.5 min-w-0">
+                  <p class="text-[11px] text-emerald-900 font-semibold leading-tight">Scan to pay <strong id="${prefix}-qr-amount" class="font-extrabold">${fmtMoney(totals.grandTotal)}</strong></p>
+                  <button
+                    type="button"
+                    onclick="openEnlargedQrModal()"
+                    class="w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition"
+                  >Enlarge QR</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Customer WhatsApp Input -->
+            <div>
+              <label for="${prefix}-wa-input" class="block text-[11px] font-bold text-slate-600 mb-1">Customer WhatsApp No. (Optional)</label>
+              <input
+                id="${prefix}-wa-input"
+                type="tel"
+                value="${escapeHtml(cartCustomerPhone)}"
+                oninput="handleCartPhoneInput(this.value, '${prefix}')"
+                placeholder="10-digit WhatsApp number"
+                class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+              />
+            </div>
+
+            <!-- Complete Bill CTA -->
+            <button
+              type="button"
+              onclick="completeBill()"
+              ${totals.lines.length === 0 ? 'disabled' : ''}
+              class="w-full py-3 rounded-xl font-extrabold text-sm transition ${
+                totals.lines.length === 0
+                  ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                  : 'bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white shadow-md shadow-indigo-600/25'
+              }"
+            >
+              Complete Bill • <span id="${prefix}-cta-total">${fmtMoney(totals.grandTotal)}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCartPanels() {
+      const desktopBox = $('desktop-cart-container');
+      const mobileBox = $('mobile-cart-container');
+      if (desktopBox) desktopBox.innerHTML = buildCartHTML('desktop');
+      if (mobileBox) mobileBox.innerHTML = buildCartHTML('mobile');
+      updateCartLiveTotalsAndQr();
+    }
+
+    function updateCartLiveTotalsAndQr() {
+      const totals = calculateCartTotals();
+      const upiUri = buildUpiUri(totals.grandTotal, `${state.settings.shopName} Bill`);
+
+      // Update mobile floating bar
+      if ($('mobile-bar-count')) $('mobile-bar-count').textContent = `${totals.totalCount} item${totals.totalCount === 1 ? '' : 's'}`;
+      if ($('mobile-bar-total')) $('mobile-bar-total').textContent = fmtMoney(totals.grandTotal);
+
+      ['desktop', 'mobile'].forEach(prefix => {
+        if ($(`${prefix}-subtotal`)) $(`${prefix}-subtotal`).textContent = fmtMoney(totals.subtotal);
+        if ($(`${prefix}-grand-total`)) $(`${prefix}-grand-total`).textContent = fmtMoney(totals.grandTotal);
+        if ($(`${prefix}-cta-total`)) $(`${prefix}-cta-total`).textContent = fmtMoney(totals.grandTotal);
+        if ($(`${prefix}-qr-amount`)) $(`${prefix}-qr-amount`).textContent = fmtMoney(totals.grandTotal);
+
+        const noteEl = $(`${prefix}-discount-note`);
+        if (noteEl) {
+          if (totals.discountAmount > 0) {
+            noteEl.textContent = `Saving −${fmtMoney(totals.discountAmount)}${totals.discountType === 'percent' && totals.discountValue > 0 ? ` (${totals.discountValue}%)` : ''}`;
+            noteEl.classList.remove('hidden');
+          } else {
+            noteEl.classList.add('hidden');
+          }
+        }
+
+        const upiWrap = $(`${prefix}-upi-wrapper`);
+        const showUpi = cartPaymentMode === 'UPI' && totals.grandTotal > 0;
+        if (upiWrap) upiWrap.classList.toggle('hidden', !showUpi);
+        if (showUpi) {
+          renderQrInto($(`${prefix}-cart-qr`), upiUri, 84);
+        }
+      });
+    }
+
+    function openEnlargedQrModal() {
+      const totals = calculateCartTotals();
+      if (totals.grandTotal <= 0) {
+        showToast('Add items to generate a UPI QR code');
+        return;
+      }
+      const cfg = getActiveUpiConfig();
+      const upiUri = buildUpiUri(totals.grandTotal, `${state.settings.shopName} Bill`);
+      $('qr-modal-shop').textContent = cfg.payee || state.settings.shopName;
+      $('qr-modal-meta').textContent = `${cfg.app}${cfg.bank ? ' • ' + cfg.bank : ''}`;
+      $('qr-modal-amount').textContent = fmtMoney(totals.grandTotal);
+      $('qr-modal-vpa').textContent = cfg.isValid ? cfg.vpa : 'Set up your UPI ID in Settings';
+      renderQrInto($('qr-modal-canvas'), upiUri, 200);
+      $('qr-modal').classList.remove('hidden');
+    }
+
+    function completeBillFromQrModal() {
+      closeModal('qr-modal');
+      completeBill();
+    }
+
+    /* =====================================================================
+       COMPLETE BILL, SEQUENTIAL BILL NUMBER & RECEIPT
+       ===================================================================== */
+    function nextBillNumber() {
+      const key = getTodayDateKey();
+      const nextSeq = (state.dailyBillCounters[key] || 0) + 1;
+      state.dailyBillCounters[key] = nextSeq;
+      return `${key}-${String(nextSeq).padStart(3, '0')}`;
+    }
+
+    function completeBill() {
+      const totals = calculateCartTotals();
+      if (totals.lines.length === 0) {
+        showToast('Add at least one item to complete the bill');
+        return;
+      }
+
+      // Deduct inventory stock for tracked items
+      totals.lines.forEach(({ item, qty }) => {
+        if (!item.unlimited) {
+          item.stock = Math.max(0, item.stock - qty);
+        }
+      });
+
+      const sale = {
+        id: 'sale_' + Date.now(),
+        billNumber: nextBillNumber(),
+        timestamp: Date.now(),
+        items: totals.lines.map(({ item, qty }) => ({
+          itemId: item.id,
+          name: item.name,
+          variant: item.variant || '',
+          price: item.price,
+          cost: item.cost || 0,
+          qty
+        })),
+        subtotal: totals.subtotal,
+        discountType: totals.discountType,
+        discountValue: totals.discountValue,
+        discountAmount: totals.discountAmount,
+        total: totals.grandTotal,
+        paymentMode: cartPaymentMode,
+        customerPhone: (cartCustomerPhone || '').trim(),
+        voided: false
+      };
+
+      state.sales.unshift(sale);
+      saveState();
+
+      // Clear active cart & drawer
+      cart = [];
+      cartDiscountValue = '';
+      cartCustomerPhone = '';
+      closeMobileDrawer();
+
+      renderBilling();
+      openReceiptModal(sale);
+      showToast(`Bill #${sale.billNumber} completed`);
+    }
+
+    function openReceiptModal(sale) {
+      activeReceiptSale = sale;
+      $('rec-shop-name').textContent = state.settings.shopName || 'QuickCounter POS';
+
+      const taglineEl = $('rec-shop-tagline');
+      if (taglineEl) {
+        if (state.settings.shopTagline) {
+          taglineEl.textContent = state.settings.shopTagline;
+          taglineEl.classList.remove('hidden');
+        } else {
+          taglineEl.classList.add('hidden');
+        }
+      }
+
+      $('rec-bill-no').textContent = sale.billNumber;
+      $('rec-datetime').textContent = formatDateTime(sale.timestamp);
+      $('rec-payment-badge').textContent = sale.voided ? `${sale.paymentMode} • VOIDED` : sale.paymentMode;
+
+      $('rec-items-list').innerHTML = sale.items.map(it => `
+        <div class="flex justify-between gap-2">
+          <div class="min-w-0">
+            <span class="font-semibold text-slate-900">${escapeHtml(it.name)}</span>
+            ${it.variant ? `<span class="text-slate-400"> (${escapeHtml(it.variant)})</span>` : ''}
+            <span class="text-slate-500"> ×${it.qty}</span>
+          </div>
+          <span class="font-bold text-slate-900 shrink-0">${fmtMoney(it.price * it.qty)}</span>
+        </div>
+      `).join('');
+
+      $('rec-subtotal').textContent = fmtMoney(sale.subtotal);
+
+      const discRow = $('rec-discount-row');
+      if (sale.discountAmount > 0) {
+        const discLabel = sale.discountType === 'percent' && sale.discountValue > 0
+          ? `Discount (${sale.discountValue}%)`
+          : 'Discount';
+        $('rec-discount-label').textContent = discLabel;
+        $('rec-discount').textContent = '-' + fmtMoney(sale.discountAmount);
+        discRow.classList.remove('hidden');
+      } else {
+        discRow.classList.add('hidden');
+      }
+
+      $('rec-total').textContent = fmtMoney(sale.total);
+      $('rec-wa-phone').value = sale.customerPhone || '';
+      $('rec-wa-prompt').classList.add('hidden');
+      updateReceiptWhatsAppLink();
+      $('receipt-modal').classList.remove('hidden');
+    }
+
+    function buildWhatsAppReceiptText(sale) {
+      const lines = [
+        `*${state.settings.shopName || 'QuickCounter POS'}*`
+      ];
+      if (state.settings.shopTagline) lines.push(state.settings.shopTagline);
+      lines.push(
+        `Bill No: *${sale.billNumber}*`,
+        `Date: ${formatDate
