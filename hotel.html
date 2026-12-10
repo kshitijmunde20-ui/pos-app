@@ -262,6 +262,22 @@
           <div id="salesCardValue" class="font-bold text-sm text-sky-900 mt-0.5">₹0.00</div>
         </div>
       </div>
+        <div class="bg-sky-50 p-3 rounded-xl border border-sky-200">
+          <div class="text-[11px] font-semibold text-sky-700">💳 Card</div>
+          <div id="salesCardValue" class="font-bold text-sm text-sky-900 mt-0.5">₹0.00</div>
+        </div>
+      </div>
+
+      <!-- ADD THIS TOP SOLD ITEMS CARD -->
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-xs uppercase tracking-wider text-slate-700">🔥 Top Sold Items</h3>
+          <span class="text-[11px] text-slate-400">By qty sold</span>
+        </div>
+        <div id="topSoldItemsList" class="divide-y divide-slate-100 text-xs">
+          <p class="text-slate-400 py-2 text-center">No items sold yet.</p>
+        </div>
+      </div>
 
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500">Settled Bills</h3>
@@ -1112,6 +1128,50 @@
         else if (b.mode === 'Card') cardTotal += amt;
         else cashTotal += amt;
       });
+    function renderSales() {
+      let total = 0, cashTotal = 0, upiTotal = 0, cardTotal = 0;
+      const itemMap = {};
+
+      state.sales.forEach(b => {
+        const amt = Number(b.total) || 0;
+        total += amt;
+        if (b.mode === 'UPI') upiTotal += amt;
+        else if (b.mode === 'Card') cardTotal += amt;
+        else cashTotal += amt;
+
+        (b.items || []).forEach(it => {
+          const key = it.name || 'Item';
+          if (!itemMap[key]) itemMap[key] = { name: key, qty: 0, revenue: 0 };
+          itemMap[key].qty += Number(it.qty) || 0;
+          itemMap[key].revenue += (Number(it.price) || 0) * (Number(it.qty) || 0);
+        });
+      });
+
+      document.getElementById('totalSalesValue').textContent = '₹' + total.toFixed(2);
+      document.getElementById('totalBillsCount').textContent = state.sales.length;
+      document.getElementById('salesCashValue').textContent = '₹' + cashTotal.toFixed(2);
+      document.getElementById('salesUpiValue').textContent = '₹' + upiTotal.toFixed(2);
+      document.getElementById('salesCardValue').textContent = '₹' + cardTotal.toFixed(2);
+
+      // Render Top 5 Sold Items
+      const topListEl = document.getElementById('topSoldItemsList');
+      const sortedItems = Object.values(itemMap).sort((a, b) => b.qty - a.qty).slice(0, 5);
+      if (sortedItems.length === 0) {
+        topListEl.innerHTML = '<p class="text-slate-400 py-2 text-center">No items sold yet.</p>';
+      } else {
+        topListEl.innerHTML = sortedItems.map((it, idx) => `
+          <div class="py-1.5 flex items-center justify-between">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span class="font-semibold text-slate-800 truncate">${it.name}</span>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="font-bold text-slate-900">${it.qty} sold</span>
+              <span class="text-slate-400 ml-1.5">(₹${it.revenue.toFixed(0)})</span>
+            </div>
+          </div>
+        `).join('');
+      }
 
       document.getElementById('totalSalesValue').textContent = '₹' + total.toFixed(2);
       document.getElementById('totalBillsCount').textContent = state.sales.length;
