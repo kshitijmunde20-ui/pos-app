@@ -1907,4 +1907,718 @@
       if (state.settings.shopTagline) lines.push(state.settings.shopTagline);
       lines.push(
         `Bill No: *${sale.billNumber}*`,
-        `Date: ${formatDate
+        `Date: ${formatDateTime(sale.timestamp)}`,
+        `Payment: ${sale.paymentMode}`,
+        `------------------------`
+      );
+
+      sale.items.forEach(it => {
+        const label = it.variant ? `${it.name} (${it.variant})` : it.name;
+        lines.push(`${label} x${it.qty} = ${fmtMoney(it.price * it.qty)}`);
+      });
+
+      lines.push(`------------------------`);
+      lines.push(`Subtotal: ${fmtMoney(sale.subtotal)}`);
+      if (sale.discountAmount > 0) {
+        const discLabel = sale.discountType === 'percent' && sale.discountValue > 0
+          ? `Discount (${sale.discountValue}%)`
+          : 'Discount';
+        lines.push(`${discLabel}: -${fmtMoney(sale.discountAmount)}`);
+      }
+      lines.push(`*Total Paid: ${fmtMoney(sale.total)}*`);
+      lines.push(`Thank you for visiting!`);
+      return lines.join('\n');
+    }
+
+    function sanitizeWhatsAppPhone(raw) {
+      const cc = (state.settings.countryCode || '91').replace(/\D/g, '') || '91';
+      let digits = String(raw || '').replace(/\D/g, '').replace(/^0+/, '');
+      if (!digits) return '';
+      if (digits.length === 10) digits = cc + digits;
+      return digits;
+    }
+
+    function updateReceiptWhatsAppLink() {
+      if (!activeReceiptSale) return;
+      const phone = sanitizeWhatsAppPhone($('rec-wa-phone').value);
+      const text = encodeURIComponent(buildWhatsAppReceiptText(activeReceiptSale));
+      const link = $('rec-wa-link');
+      if (link) {
+        link.href = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+      }
+      if (phone) $('rec-wa-prompt').classList.add('hidden');
+    }
+
+    function handleWhatsAppClick(ev) {
+      const phone = sanitizeWhatsAppPhone($('rec-wa-phone').value);
+      if (!phone) {
+        ev.preventDefault();
+        $('rec-wa-prompt').classList.remove('hidden');
+        $('rec-wa-phone').focus();
+        showToast('Enter a customer WhatsApp number first');
+        return false;
+      }
+      updateReceiptWhatsAppLink();
+      return true;
+    }
+
+    function copyReceiptText() {
+      if (!activeReceiptSale) return;
+      const text = buildWhatsAppReceiptText(activeReceiptSale);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Bill text copied to clipboard');
+      } catch (e) {
+        showToast('Unable to copy automatically');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* =====================================================================
+       INVENTORY MANAGEMENT & EXPANDABLE DROPDOWN CARDS
+       ===================================================================== */
+    function toggleInvDropdown(kind) {
+      if (kind === 'all') invAllOpen = !invAllOpen;
+      else invLowOpen = !invLowOpen;
+      renderInventoryDropdowns();
+    }
+
+    function renderInventoryDropdowns() {
+      const allItems = [...state.items];
+      const lowItems = state.items
+        .filter(i => !i.unlimited && i.stock <= (i.lowStock || 0))
+        .sort((a, b) => a.stock - b.stock);
+
+      $('inv-total-count').textContent = allItems.length;
+      $('inv-low-count').textContent = lowItems.length;
+
+      const allBox = $('inv-all-dropdown');
+      const allIcon = $('inv-all-toggle-icon');
+      allBox.classList.toggle('hidden', !invAllOpen);
+      allIcon.textContent = invAllOpen ? '−' : '+';
+
+      if (allItems.length === 0) {
+        allBox.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center">No items in inventory yet.</div>`;
+      } else {
+        allBox.innerHTML = allItems.map(item => {
+          const isOut = !item.unlimited && item.stock <= 0;
+          const isLow = !item.unlimited && item.stock > 0 && item.stock <= (item.lowStock || 0);
+          return `
+            <button
+              type="button"
+              onclick="openItemModal('${escapeHtml(item.id)}')"
+              class="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-white transition"
+            >
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate ${isOut ? 'text-rose-600' : 'text-slate-900'}">${escapeHtml(item.name)}</p>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(item.category)}${item.variant ? ' • ' + escapeHtml(item.variant) : ''}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-xs font-extrabold text-slate-900">${fmtMoney(item.price)}</p>
+                <p class="text-[10px] font-bold ${item.unlimited ? 'text-emerald-600' : isOut ? 'text-rose-600' : isLow ? 'text-amber-600' : 'text-slate-500'}">
+                  ${item.unlimited ? 'Unlimited' : isOut ? 'Out of stock' : `${item.stock} in stock`}
+                </p>
+              </div>
+            </button>
+          `;
+        }).join('') + `
+          <div class="p-2.5 bg-white">
+            <button type="button" onclick="openItemModal()" class="w-full py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">+ Add Item</button>
+          </div>
+        `;
+      }
+
+      const lowBox = $('inv-low-dropdown');
+      const lowIcon = $('inv-low-toggle-icon');
+      lowBox.classList.toggle('hidden', !invLowOpen);
+      lowIcon.textContent = invLowOpen ? '−' : '+';
+
+      if (lowItems.length === 0) {
+        lowBox.innerHTML = `<div class="p-4 text-xs text-emerald-700 font-semibold text-center">All items are well stocked!</div>`;
+      } else {
+        lowBox.innerHTML = lowItems.map(item => {
+          const isOut = item.stock <= 0;
+          return `
+            <button
+              type="button"
+              onclick="openItemModal('${escapeHtml(item.id)}')"
+              class="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-white transition"
+            >
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate ${isOut ? 'text-rose-600' : 'text-slate-900'}">${escapeHtml(item.name)}</p>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(item.category)}${item.variant ? ' • ' + escapeHtml(item.variant) : ''}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 ${
+                isOut ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
+              }">${isOut ? 'OUT (0)' : `Low (${item.stock})`}</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderInventory() {
+      renderInventoryDropdowns();
+
+      const catSel = $('inv-cat-filter');
+      const currentCat = catSel ? catSel.value : 'All';
+      const cats = ['All', ...Array.from(new Set(state.items.map(i => i.category).filter(Boolean)))];
+      if (catSel) {
+        catSel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c === 'All' ? 'All Categories' : c)}</option>`).join('');
+        catSel.value = cats.includes(currentCat) ? currentCat : 'All';
+      }
+
+      const q = ($('inv-search') ? $('inv-search').value : '').trim().toLowerCase();
+      const activeCat = catSel ? catSel.value : 'All';
+
+      const rows = state.items.filter(item => {
+        const matchCat = activeCat === 'All' || item.category === activeCat;
+        const matchText = !q ||
+          item.name.toLowerCase().includes(q) ||
+          (item.category || '').toLowerCase().includes(q) ||
+          (item.variant || '').toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      const tbody = $('inv-table-body');
+      if (!tbody) return;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-500">No items found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(item => {
+        const isOut = !item.unlimited && item.stock <= 0;
+        const isLow = !item.unlimited && item.stock > 0 && item.stock <= (item.lowStock || 0);
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3">
+              <p class="font-bold text-xs sm:text-sm ${isOut ? 'text-rose-600' : 'text-slate-900'}">${escapeHtml(item.name)}</p>
+              ${item.variant ? `<p class="text-[11px] text-slate-400">${escapeHtml(item.variant)}</p>` : ''}
+            </td>
+            <td class="px-4 py-3 text-xs font-semibold text-slate-600">${escapeHtml(item.category)}</td>
+            <td class="px-4 py-3 text-right">
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900">${fmtMoney(item.price)}</p>
+              <p class="text-[11px] text-slate-400">Cost ${fmtMoney(item.cost || 0)}</p>
+            </td>
+            <td class="px-4 py-3 text-center">
+              ${
+                item.unlimited
+                  ? `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">Unlimited</span>`
+                  : `
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" onclick="adjustItemStock('${escapeHtml(item.id)}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">−</button>
+                      <span class="min-w-[2.2rem] text-xs font-extrabold ${isOut ? 'text-rose-600' : isLow ? 'text-amber-600' : 'text-slate-900'}">${item.stock}</span>
+                      <button type="button" onclick="adjustItemStock('${escapeHtml(item.id)}', 1)" class="w-7 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs">+</button>
+                    </div>
+                  `
+              }
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
+              <button type="button" onclick="openItemModal('${escapeHtml(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-xs font-bold transition">Edit</button>
+              <button type="button" onclick="deleteItemPrompt('${escapeHtml(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function adjustItemStock(itemId, delta) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item || item.unlimited) return;
+      item.stock = Math.max(0, item.stock + delta);
+      saveState();
+      renderInventory();
+    }
+
+    function openItemModal(itemId) {
+      const item = itemId ? state.items.find(i => i.id === itemId) : null;
+      const defLow = state.settings.defaultLowStock != null ? state.settings.defaultLowStock : 5;
+      $('item-modal-title').textContent = item ? 'Edit Item' : 'Add New Item';
+      $('item-id').value = item ? item.id : '';
+      $('item-name').value = item ? item.name : '';
+      $('item-category').value = item ? item.category : '';
+      $('item-variant').value = item ? (item.variant || '') : '';
+      $('item-price').value = item ? item.price : '';
+      $('item-cost').value = item ? (item.cost || 0) : 0;
+      $('item-unlimited').checked = item ? Boolean(item.unlimited) : false;
+      $('item-stock').value = item ? item.stock : 20;
+      $('item-low').value = item ? (item.lowStock != null ? item.lowStock : defLow) : defLow;
+      toggleItemStockInputs();
+      $('item-modal').classList.remove('hidden');
+    }
+
+    function toggleItemStockInputs() {
+      const isUnl = $('item-unlimited').checked;
+      $('item-stock-fields').classList.toggle('hidden', isUnl);
+    }
+
+    function saveItemForm(e) {
+      e.preventDefault();
+      const id = $('item-id').value;
+      const payload = {
+        id: id || 'item_' + Date.now(),
+        name: $('item-name').value.trim(),
+        category: $('item-category').value.trim() || 'General',
+        variant: $('item-variant').value.trim(),
+        price: Math.max(0, parseFloat($('item-price').value) || 0),
+        cost: Math.max(0, parseFloat($('item-cost').value) || 0),
+        unlimited: $('item-unlimited').checked,
+        stock: Math.max(0, parseInt($('item-stock').value, 10) || 0),
+        lowStock: Math.max(0, parseInt($('item-low').value, 10) || 0)
+      };
+
+      if (id) {
+        const idx = state.items.findIndex(i => i.id === id);
+        if (idx !== -1) state.items[idx] = payload;
+        showToast('Item updated');
+      } else {
+        state.items.unshift(payload);
+        showToast('Item added to inventory');
+      }
+
+      saveState();
+      closeModal('item-modal');
+      renderInventory();
+      renderBilling();
+    }
+
+    function deleteItemPrompt(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      openConfirmModal(
+        'Delete Item',
+        `Remove "${item.name}" from your catalog? Past sales receipts will stay intact.`,
+        () => {
+          state.items = state.items.filter(i => i.id !== itemId);
+          cart = cart.filter(c => c.itemId !== itemId);
+          saveState();
+          renderInventory();
+          renderBilling();
+          showToast('Item deleted');
+        }
+      );
+    }
+
+    /* =====================================================================
+       SALES & INSIGHTS
+       ===================================================================== */
+    function setSalesPeriod(period) {
+      salesPeriod = period;
+      renderSales();
+    }
+
+    function getFilteredSales() {
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const sevenDaysAgo = startOfToday - 6 * 24 * 60 * 60 * 1000;
+
+      return state.sales.filter(s => {
+        if (salesPeriod === 'today') return s.timestamp >= startOfToday;
+        if (salesPeriod === '7days') return s.timestamp >= sevenDaysAgo;
+        return true;
+      });
+    }
+
+    function renderSales() {
+      document.querySelectorAll('.sales-period-btn').forEach(btn => {
+        const active = btn.getAttribute('data-sales-period') === salesPeriod;
+        btn.className = active
+          ? 'sales-period-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-xs'
+          : 'sales-period-btn px-4 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100';
+      });
+
+      const list = getFilteredSales();
+      const valid = list.filter(s => !s.voided);
+
+      let revenue = 0;
+      let profit = 0;
+      const split = { UPI: 0, Cash: 0, Card: 0 };
+
+      valid.forEach(s => {
+        revenue += s.total;
+        let costSum = 0;
+        s.items.forEach(it => { costSum += (it.cost || 0) * it.qty; });
+        profit += (s.total - costSum);
+        split[s.paymentMode] = (split[s.paymentMode] || 0) + s.total;
+      });
+
+      $('sales-kpi-revenue').textContent = fmtMoney(revenue);
+      $('sales-kpi-profit').textContent = fmtMoney(profit);
+      $('sales-kpi-bills').textContent = valid.length;
+      $('sales-kpi-split').innerHTML = `
+        <div class="flex justify-between"><span>UPI</span><span>${fmtMoney(split.UPI)}</span></div>
+        <div class="flex justify-between"><span>Cash</span><span>${fmtMoney(split.Cash)}</span></div>
+        <div class="flex justify-between"><span>Card</span><span>${fmtMoney(split.Card)}</span></div>
+      `;
+
+      $('sales-history-count').textContent = `${list.length} bill${list.length === 1 ? '' : 's'}`;
+      const container = $('sales-history-list');
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-500">No bills recorded in this period.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(s => `
+        <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${s.voided ? 'bg-rose-50/40 opacity-75' : 'hover:bg-slate-50/60'}">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs font-extrabold text-slate-900">#${escapeHtml(s.billNumber)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${escapeHtml(s.paymentMode)}</span>
+              ${s.voided ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">VOIDED</span>` : ''}
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">${formatDateTime(s.timestamp)} • ${s.items.reduce((a, b) => a + b.qty, 0)} items</p>
+            <p class="text-xs text-slate-600 mt-0.5 truncate">${s.items.map(i => `${escapeHtml(i.name)} ×${i.qty}`).join(', ')}</p>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+            <div class="text-right">
+              <p class="text-base font-extrabold ${s.voided ? 'line-through text-slate-400' : 'text-slate-900'}">${fmtMoney(s.total)}</p>
+              ${s.discountAmount > 0 ? `<p class="text-[10px] font-bold text-emerald-600">Disc ${fmtMoney(s.discountAmount)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="viewSaleReceipt('${escapeHtml(s.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-xs font-bold transition">View Receipt</button>
+              ${!s.voided ? `<button type="button" onclick="voidSalePrompt('${escapeHtml(s.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Void Bill</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function viewSaleReceipt(saleId) {
+      const sale = state.sales.find(s => s.id === saleId);
+      if (sale) openReceiptModal(sale);
+    }
+
+    function voidSalePrompt(saleId) {
+      const sale = state.sales.find(s => s.id === saleId);
+      if (!sale || sale.voided) return;
+      openConfirmModal(
+        'Void Bill #' + sale.billNumber,
+        'Voiding this bill will exclude it from sales totals and automatically restore stock for tracked items. Its bill number will never be reused.',
+        () => {
+          sale.voided = true;
+          sale.items.forEach(sold => {
+            const invItem = state.items.find(i => i.id === sold.itemId);
+            if (invItem && !invItem.unlimited) {
+              invItem.stock += sold.qty;
+            }
+          });
+          saveState();
+          renderSales();
+          renderBilling();
+          showToast(`Bill #${sale.billNumber} voided & stock restored`);
+        }
+      );
+    }
+
+    function exportSalesCSV() {
+      const list = getFilteredSales();
+      if (list.length === 0) {
+        showToast('No sales data to export');
+        return;
+      }
+      const csvEscape = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+      const headers = ['Bill No', 'Date Time', 'Status', 'Payment Mode', 'Items', 'Subtotal', 'Discount', 'Total', 'Customer Phone'];
+      const rows = list.map(s => [
+        s.billNumber,
+        formatDateTime(s.timestamp),
+        s.voided ? 'VOIDED' : 'PAID',
+        s.paymentMode,
+        s.items.map(i => `${i.name} x${i.qty}`).join('; '),
+        s.subtotal,
+        s.discountAmount || 0,
+        s.total,
+        s.customerPhone || ''
+      ]);
+
+      const csv = [headers, ...rows].map(r => r.map(csvEscape).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quickcounter-sales-${getTodayDateKey()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Sales CSV downloaded');
+    }
+
+    /* =====================================================================
+       SETTINGS, UPI LINKING & BACKUP / RESTORE
+       ===================================================================== */
+    let draftUpiMode = 'vpa';
+
+    function renderSettings() {
+      const s = state.settings;
+      draftUpiMode = s.upiLinkMode || 'vpa';
+
+      $('set-upi-app').value = s.upiApp || 'PhonePe';
+      $('set-upi-payee').value = s.upiPayee || s.shopName || '';
+      $('set-upi-bank').value = s.upiBankName || '';
+      $('set-upi-id').value = s.upiId || '';
+      $('set-bank-acc').value = s.bankAccount || '';
+      $('set-bank-ifsc').value = s.bankIfsc || '';
+
+      $('set-shop-name').value = s.shopName || '';
+      $('set-shop-tagline').value = s.shopTagline || '';
+      $('set-country-code').value = s.countryCode || '91';
+      $('set-default-low-stock').value = s.defaultLowStock != null ? s.defaultLowStock : 5;
+
+      $('set-auth-user').value = state.auth.username || 'admin';
+      $('set-auth-pass').value = state.auth.passcode || '1234';
+
+      updateUpiModeUI();
+      renderUpiHandleChips();
+      renderSettingsUpiPreview();
+      renderBackupStatusBadge();
+    }
+
+    function setUpiLinkMode(mode) {
+      draftUpiMode = mode;
+      updateUpiModeUI();
+      renderSettingsUpiPreview();
+    }
+
+    function updateUpiModeUI() {
+      const isBank = draftUpiMode === 'bank';
+      $('upi-vpa-fields').classList.toggle('hidden', isBank);
+      $('upi-bank-fields').classList.toggle('hidden', !isBank);
+
+      $('upi-mode-vpa').className = !isBank
+        ? 'flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-xs'
+        : 'flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+      $('upi-mode-bank').className = isBank
+        ? 'flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-xs'
+        : 'flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+    }
+
+    function handleUpiAppChange() {
+      renderUpiHandleChips();
+      renderSettingsUpiPreview();
+    }
+
+    function renderUpiHandleChips() {
+      const app = $('set-upi-app').value;
+      const handles = UPI_HANDLES[app] || ['@upi'];
+      $('upi-handle-chips').innerHTML = handles.map(h => `
+        <button
+          type="button"
+          onclick="applyUpiHandle('${escapeHtml(h)}')"
+          class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border border-indigo-100 transition"
+        >${escapeHtml(h)}</button>
+      `).join('');
+    }
+
+    function applyUpiHandle(handle) {
+      const inp = $('set-upi-id');
+      const cur = (inp.value || '').trim();
+      const prefix = cur.includes('@') ? cur.split('@')[0] : (cur || 'myshop');
+      inp.value = prefix + handle;
+      renderSettingsUpiPreview();
+    }
+
+    function renderSettingsUpiPreview() {
+      const draft = {
+        shopName: $('set-shop-name').value || state.settings.shopName,
+        upiApp: $('set-upi-app').value,
+        upiLinkMode: draftUpiMode,
+        upiPayee: $('set-upi-payee').value,
+        upiBankName: $('set-upi-bank').value,
+        upiId: $('set-upi-id').value,
+        bankAccount: $('set-bank-acc').value,
+        bankIfsc: $('set-bank-ifsc').value
+      };
+      const cfg = getActiveUpiConfig(draft);
+      const uri = buildUpiUri(1, `${cfg.payee} Test`, draft);
+
+      $('set-upi-preview-meta').textContent = `${cfg.app}${cfg.bank ? ' • ' + cfg.bank : ''}`;
+      $('set-upi-preview-vpa').textContent = cfg.isValid ? cfg.vpa : 'Enter valid UPI ID or Bank+IFSC';
+      renderQrInto($('settings-upi-qr-box'), uri, 136);
+    }
+
+    function saveUpiSettings() {
+      state.settings.upiApp = $('set-upi-app').value;
+      state.settings.upiLinkMode = draftUpiMode;
+      state.settings.upiPayee = $('set-upi-payee').value.trim() || state.settings.shopName;
+      state.settings.upiBankName = $('set-upi-bank').value.trim();
+      state.settings.upiId = $('set-upi-id').value.trim();
+      state.settings.bankAccount = $('set-bank-acc').value.trim();
+      state.settings.bankIfsc = $('set-bank-ifsc').value.trim().toUpperCase();
+      saveState();
+      renderSettingsUpiPreview();
+      renderCartPanels();
+      showToast('UPI & Bank settings saved');
+    }
+
+    function saveShopSettings() {
+      const name = $('set-shop-name').value.trim();
+      if (!name) {
+        showToast('Shop name cannot be empty');
+        return;
+      }
+      state.settings.shopName = name;
+      state.settings.shopTagline = $('set-shop-tagline').value.trim();
+      state.settings.countryCode = ($('set-country-code').value || '91').replace(/\D/g, '') || '91';
+      state.settings.defaultLowStock = Math.max(0, parseInt($('set-default-low-stock').value, 10) || 5);
+      saveState();
+      if ($('header-shop-name')) $('header-shop-name').textContent = state.settings.shopName;
+      updateLoginScreenUI();
+      showToast('Shop profile saved');
+    }
+
+    function saveAuthSettings() {
+      const u = $('set-auth-user').value.trim();
+      const p = $('set-auth-pass').value.trim();
+      if (!u || !p) {
+        showToast('Username and passcode are required');
+        return;
+      }
+      state.auth.username = u;
+      state.auth.passcode = p;
+      saveState();
+      updateLoginScreenUI();
+      showToast('Login credentials updated');
+    }
+
+    function promptTemplateSwitch(tplKey) {
+      const labels = { cafe: 'Café Demo', clothing: 'Clothing Boutique Demo', blank: 'Fresh Blank Counter' };
+      openConfirmModal(
+        `Load ${labels[tplKey]}?`,
+        'This will replace your current items and bills with the selected starter dataset. Download a backup first if you want to keep your current records.',
+        () => {
+          const fresh = createDefaultState(tplKey);
+          fresh.auth = { ...state.auth };
+          fresh.settings.upiApp = state.settings.upiApp;
+          fresh.settings.upiId = state.settings.upiId;
+          fresh.settings.upiBankName = state.settings.upiBankName;
+          fresh.settings.countryCode = state.settings.countryCode;
+          state = fresh;
+          cart = [];
+          cartDiscountValue = '';
+          saveState();
+          renderAll();
+          showToast(`${labels[tplKey]} loaded`);
+        }
+      );
+    }
+
+    function renderBackupStatusBadge() {
+      const badge = $('backup-status-badge');
+      if (!badge) return;
+      if (state.lastBackupAt) {
+        badge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.textContent = `Backed up ${formatDateTime(state.lastBackupAt)}`;
+      } else {
+        badge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200';
+        badge.textContent = 'Not backed up yet';
+      }
+    }
+
+    function downloadBackupJSON() {
+      state.lastBackupAt = Date.now();
+      saveState();
+      renderBackupStatusBadge();
+
+      const payload = {
+        app: 'QuickCounter',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: state
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const d = new Date();
+      const isoDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      a.download = `quickcounter-backup-${isoDate}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Full backup downloaded');
+    }
+
+    function handleRestoreFileSelect(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const candidate = parsed && parsed.data ? parsed.data : parsed;
+          if (!candidate || !candidate.settings || !Array.isArray(candidate.items) || !Array.isArray(candidate.sales)) {
+            showToast('Invalid QuickCounter backup file');
+            return;
+          }
+          pendingRestoreData = candidate;
+          $('restore-preview-box').innerHTML = `
+            <div class="flex justify-between"><span class="text-slate-500">Shop Name:</span><strong class="text-slate-900">${escapeHtml(candidate.settings.shopName || 'Shop')}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Backup Date:</span><strong class="text-slate-900">${parsed.exportedAt ? formatDateTime(parsed.exportedAt) : 'Unknown'}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Inventory Items:</span><strong class="text-slate-900">${candidate.items.length}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Sales Bills:</span><strong class="text-slate-900">${candidate.sales.length}</strong></div>
+          `;
+          $('restore-modal').classList.remove('hidden');
+        } catch (err) {
+          showToast('Could not read backup JSON file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmRestoreBackup() {
+      if (!pendingRestoreData) return;
+      state = pendingRestoreData;
+      state.auth = state.auth || { username: 'admin', passcode: '1234' };
+      state.dailyBillCounters = state.dailyBillCounters || {};
+      pendingRestoreData = null;
+      cart = [];
+      cartDiscountValue = '';
+      saveState();
+      closeModal('restore-modal');
+      renderAll();
+      showToast('Backup restored successfully');
+    }
+
+    /* =====================================================================
+       BOOTSTRAP & INITIALIZATION
+       ===================================================================== */
+    function renderAll() {
+      if ($('header-shop-name')) $('header-shop-name').textContent = state.settings.shopName || 'QuickCounter POS';
+      updateLoginScreenUI();
+      switchTab(activeTab);
+    }
+
+    window.onload = function () {
+      updateLoginScreenUI();
+      const isUnlocked =
+        safeStorage.local.getItem(SESSION_KEY) === '1' ||
+        safeStorage.session.getItem(SESSION_KEY) === '1';
+
+      if (isUnlocked) {
+        unlockApp();
+      } else {
+        $('login-screen').classList.remove('hidden');
+        $('app-shell').classList.add('hidden');
+      }
+    };
+  </script>
+</body>
+</html>
+
+
+
+
