@@ -938,9 +938,19 @@
       const guest = document.getElementById('custName').value.trim();
       const phone = document.getElementById('custPhone').value.replace(/\D/g, '');
 
+            const now = new Date();
+      const yyyymmdd = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0')
+      ].join('');
+      const todayCount = state.sales.filter(b => String(b.id || '').startsWith(yyyymmdd)).length + 1;
+      const invId = yyyymmdd + String(todayCount).padStart(3, '0');
+
       const bill = {
-        id: 'INV-' + Date.now().toString().slice(-5),
+        id: invId,
         date: new Date().toLocaleString(),
+
         table: tableLabel,
         guest,
         phone,
