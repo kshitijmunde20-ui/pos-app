@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickCounter Hotel & Cafe POS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="fixed inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-100 text-amber-700 font-bold text-xl mb-2">🍽️</div>
+        <h1 class="text-xl font-bold text-slate-900" id="loginShopTitle">QuickCounter Hotel</h1>
+        <p class="text-xs text-slate-500 mt-1">Table Ordering & Counter Billing</p>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Staff / Owner ID</label>
+          <input id="loginUser" type="text" placeholder="admin" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Passcode</label>
+          <input id="loginPass" type="password" inputmode="numeric" placeholder="••••" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-600" />
+        </div>
+        <p id="loginError" class="text-xs text-red-600 hidden">Invalid credentials. Check ID or passcode.</p>
+        <button onclick="handleLogin()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">Unlock Counter</button>
+        <button id="demoFillBtn" onclick="fillDemoLogin()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 rounded-xl text-xs transition">Auto-Fill Demo Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+    <div>
+      <h1 id="headerShopName" class="font-bold text-base text-slate-900 leading-tight">QuickCounter Hotel</h1>
+      <p id="activeTableBadge" class="text-xs font-medium text-amber-700">Walk-In / Counter Bill</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="switchTab('tables')" class="text-xs bg-amber-50 border border-amber-200 text-amber-800 font-semibold px-2.5 py-1.5 rounded-lg">
+        Tables (<span id="runningTableCount">0</span>)
+      </button>
+      <button onclick="logout()" class="text-xs text-slate-500 hover:text-slate-800 px-2 py-1.5">Lock</button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-lg mx-auto p-4">
+
+    <!-- 1. TABLES VIEW -->
+    <section id="tab-tables" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-base text-slate-900">Floor Tables</h2>
+          <p class="text-xs text-slate-500">Tap a table to add items or settle its running bill</p>
+        </div>
+        <button onclick="startWalkIn()" class="bg-slate-900 text-white text-xs font-semibold px-3 py-2 rounded-xl">+ Walk-In Bill</button>
+      </div>
+
+      <!-- Summary Pills -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+          <div class="text-[11px] text-slate-500">Total Tables</div>
+          <div id="statTotalTables" class="font-bold text-sm text-slate-900">10</div>
+        </div>
+        <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+          <div class="text-[11px] text-amber-700">Running</div>
+          <div id="statRunningTables" class="font-bold text-sm text-amber-800">0</div>
+        </div>
+        <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+          <div class="text-[11px] text-emerald-700">Free</div>
+          <div id="statFreeTables" class="font-bold text-sm text-emerald-800">10</div>
+        </div>
+      </div>
+
+      <!-- Table Grid -->
+      <div id="tablesGrid" class="grid grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- 2. BILLING / ORDER VIEW -->
+    <section id="tab-billing" class="hidden space-y-4">
+      <!-- Active Table Banner -->
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider font-bold text-amber-700">Active Order</span>
+          <div id="billingContextLabel" class="font-bold text-sm text-slate-900">Walk-In Counter</div>
+        </div>
+        <div class="flex gap-1.5">
+          <button id="saveTableBtn" onclick="saveCurrentToTable()" class="hidden bg-amber-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Save Order</button>
+          <button onclick="switchTab('tables')" class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold px-2.5 py-1.5 rounded-lg">Change Table</button>
+        </div>
+      </div>
+
+      <!-- Quick Menu Search & Chips -->
+      <div class="bg-white p-3 rounded-2xl border border-slate-200 space-y-2.5">
+        <input id="menuSearch" oninput="renderMenuPicker()" type="text" placeholder="Search dish, tea, snacks..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-600" />
+        <div id="menuGrid" class="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto"></div>
+      </div>
+
+      <!-- Current Order Cart -->
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-slate-900">Order Items</h3>
+          <button onclick="clearCurrentCart()" class="text-xs text-red-600 font-medium">Clear</button>
+        </div>
+        <div id="cartList" class="divide-y divide-slate-100 text-sm"></div>
+
+        <!-- Discount Row with ₹ / % Toggle -->
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-600">Discount</span>
+          <div class="flex items-center gap-1.5">
+            <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden text-xs font-bold">
+              <button id="discTypeRs" onclick="setDiscountType('rs')" class="px-2.5 py-1 bg-slate-900 text-white">₹</button>
+              <button id="discTypePct" onclick="setDiscountType('pct')" class="px-2.5 py-1 bg-white text-slate-700">%</button>
+            </div>
+            <input id="discountInput" oninput="renderCart()" type="number" min="0" value="0" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-right text-sm font-semibold" />
+          </div>
+        </div>
+
+        <!-- Totals -->
+        <div class="bg-slate-50 rounded-xl p-3 space-y-1 text-xs">
+          <div class="flex justify-between text-slate-600">
+            <span>Subtotal</span>
+            <span id="subtotalText">₹0.00</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Discount</span>
+            <span id="discountText">-₹0.00</span>
+          </div>
+          <div class="flex justify-between font-bold text-base text-slate-900 pt-1 border-t border-slate-200">
+            <span>Grand Total</span>
+            <span id="grandTotalText">₹0.00</span>
+          </div>
+        </div>
+
+        <!-- Customer Phone (Optional for WhatsApp) -->
+        <input id="custPhone" type="tel" placeholder="Guest WhatsApp number (optional)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+
+        <!-- Checkout Action Buttons -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="openUpiModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-xs">Show UPI QR</button>
+          <button onclick="completeBill('Cash')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs">Settle & Close Bill</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MENU ITEMS VIEW -->
+    <section id="tab-items" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+        <h2 class="font-bold text-sm text-slate-900">Add Menu Item</h2>
+        <div class="grid grid-cols-3 gap-2">
+          <input id="newItemName" type="text" placeholder="Item (e.g. Masala Chai)" class="col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          <input id="newItemPrice" type="number" placeholder="Price ₹" class="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <button onclick="addMenuItem()" class="w-full bg-slate-900 text-white font-semibold py-2 rounded-xl text-xs">+ Add to Menu</button>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
+        <h3 class="font-bold text-sm text-slate-900">Saved Menu</h3>
+        <div id="manageMenuList" class="divide-y divide-slate-100 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- 4. SALES HISTORY VIEW -->
+    <section id="tab-sales" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-slate-500">Total Settled Sales</div>
+          <div id="totalSalesValue" class="text-xl font-bold text-slate-900">₹0.00</div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-500">Bills Count</div>
+          <div id="totalBillsCount" class="text-base font-bold text-amber-700">0</div>
+        </div>
+      </div>
+      <div id="salesHistoryList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- 5. SETTINGS & BACKUP VIEW -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+        <h2 class="font-bold text-sm text-slate-900">Hotel / Cafe Settings</h2>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Hotel / Cafe Name</label>
+          <input id="setShopName" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Merchant UPI ID (for QR)</label>
+          <input id="setUpiId" type="text" placeholder="hotel@okaxis" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Number of Tables</label>
+          <input id="setTableCount" type="number" min="2" max="50" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Login ID</label>
+            <input id="setLoginUser" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Passcode</label>
+            <input id="setLoginPass" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <button onclick="saveSettings()" class="w-full bg-amber-600 text-white font-semibold py-2.5 rounded-xl text-xs">Save Settings</button>
+      </div>
+
+      <!-- JSON Backup & Restore -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2.5">
+        <h3 class="font-bold text-sm text-slate-900">Data Backup & Restore</h3>
+        <p class="text-xs text-slate-500">All tables, menu items, and bills stay in this browser. Export a backup before clearing browser cache or changing devices.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportBackup()" class="bg-slate-900 text-white font-semibold py-2 rounded-xl text-xs">Download JSON</button>
+          <label class="bg-slate-100 text-slate-800 font-semibold py-2 rounded-xl text-xs text-center cursor-pointer border border-slate-300">
+            Restore JSON
+            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- UPI QR MODAL -->
+  <div id="upiModal" class="fixed inset-0 bg-slate-900/75 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-2xl p-5 text-center space-y-3">
+      <h3 class="font-bold text-base text-slate-900">Scan to Pay</h3>
+      <p id="upiModalShop" class="text-xs text-slate-500"></p>
+      <div id="qrcodeBox" class="flex justify-center py-2"></div>
+      <div id="upiModalAmount" class="text-xl font-bold text-indigo-700">₹0.00</div>
+      <p id="upiModalId" class="text-[11px] text-slate-400"></p>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button onclick="closeUpiModal()" class="bg-slate-100 text-slate-700 font-semibold py-2 rounded-xl text-xs">Close</button>
+        <button onclick="completeBill('UPI')" class="bg-emerald-600 text-white font-semibold py-2 rounded-xl text-xs">Mark UPI Paid</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION BAR (LABELED ICONS) -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40">
+    <div class="max-w-lg mx-auto grid grid-cols-5 text-center py-1.5">
+      <button onclick="switchTab('tables')" id="nav-tables" class="flex flex-col items-center py-1 text-amber-600 font-bold">
+        <span class="text-base leading-none">🪑</span>
+        <span class="text-[10px] mt-1">Tables</span>
+      </button>
+      <button onclick="switchTab('billing')" id="nav-billing" class="flex flex-col items-center py-1 text-slate-500">
+        <span class="text-base leading-none">🧾</span>
+        <span class="text-[10px] mt-1">Order</span>
+      </button>
+      <button onclick="switchTab('items')" id="nav-items" class="flex flex-col items-center py-1 text-slate-500">
+        <span class="text-base leading-none">🍲</span>
+        <span class="text-[10px] mt-1">Menu</span>
+      </button>
+      <button onclick="switchTab('sales')" id="nav-sales" class="flex flex-col items-center py-1 text-slate-500">
+        <span class="text-base leading-none">📊</span>
+        <span class="text-[10px] mt-1">Sales</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center py-1 text-slate-500">
+        <span class="text-base leading-none">⚙️</span>
+        <span class="text-[10px] mt-1">Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'quickcounter_hotel_v1';
+
+    const defaultState = {
+      settings: {
+        shopName: 'Royal Cafe & Family Restaurant',
+        upiId: 'merchant@upi',
+        tableCount: 10,
+        loginUser: 'admin',
+        loginPass: '1234',
+        customAuthSet: false
+      },
+      menu: [
+        { id: 1, name: 'Masala Chai', price: 20 },
+        { id: 2, name: 'Cold Coffee', price: 60 },
+        { id: 3, name: 'Vada Pav', price: 25 },
+        { id: 4, name: 'Paneer Sandwich', price: 80 },
+        { id: 5, name: 'Veg Fried Rice', price: 120 },
+        { id: 6, name: 'Butter Roti', price: 20 },
+        { id: 7, name: 'Paneer Butter Masala', price: 180 },
+        { id: 8, name: 'Mineral Water 1L', price: 20 }
+      ],
+      tables: {}, // { T1: { items: [{id, name, price, qty}], updatedAt: '05:30 PM' } }
+      sales: []
+    };
+
+    let state = loadState();
+    let activeTableId = null; // null = Walk-in, or 'T1', 'T2', ...
+    let currentCart = [];
+    let discountType = 'rs';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...defaultState.settings, ...(parsed.settings || {}) },
+          menu: Array.isArray(parsed.menu) ? parsed.menu : defaultState.menu,
+          tables: parsed.tables || {},
+          sales: Array.isArray(parsed.sales) ? parsed.sales : []
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // AUTH
+    function initLoginUI() {
+      document.getElementById('loginShopTitle').textContent = state.settings.shopName;
+      document.getElementById('headerShopName').textContent = state.settings.shopName;
+      if (state.settings.customAuthSet) {
+        document.getElementById('demoFillBtn').classList.add('hidden');
+      }
+    }
+
+    function fillDemoLogin() {
+      document.getElementById('loginUser').value = state.settings.loginUser;
+      document.getElementById('loginPass').value = state.settings.loginPass;
+    }
+
+    function handleLogin() {
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value.trim();
+      if (u === state.settings.loginUser && p === state.settings.loginPass) {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('loginError').classList.add('hidden');
+        refreshAll();
+      } else {
+        document.getElementById('loginError').classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      document.getElementById('loginPass').value = '';
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    // NAVIGATION
+    function switchTab(tab) {
+      ['tables', 'billing', 'items', 'sales', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById('nav-' + t);
+        if (t === tab) {
+          nav.classList.add('text-amber-600', 'font-bold');
+          nav.classList.remove('text-slate-500');
+        } else {
+          nav.classList.remove('text-amber-600', 'font-bold');
+          nav.classList.add('text-slate-500');
+        }
+      });
+      if (tab === 'tables') renderTables();
+      if (tab === 'billing') { renderMenuPicker(); renderCart(); }
+      if (tab === 'items') renderManageMenu();
+      if (tab === 'sales') renderSales();
+      if (tab === 'settings') loadSettingsForm();
+    }
+
+    // TABLES MANAGEMENT
+    function renderTables() {
+      const count = Number(state.settings.tableCount) || 10;
+      const grid = document.getElementById('tablesGrid');
+      grid.innerHTML = '';
+      let running = 0;
+
+      for (let i = 1; i <= count; i++) {
+        const id = 'T' + i;
+        const tData = state.tables[id];
+        const hasOrder = tData && Array.isArray(tData.items) && tData.items.length > 0;
+        if (hasOrder) running++;
+
+        const total = hasOrder
+          ? tData.items.reduce((sum, it) => sum + it.price * it.qty, 0)
+          : 0;
+
+        const card = document.createElement('button');
+        card.onclick = () => openTableOrder(id, i);
+        card.className = hasOrder
+          ? 'text-left p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-50 shadow-sm transition'
+          : 'text-left p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 transition';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-bold text-sm text-slate-900">Table ${i}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${hasOrder ? 'bg-amber-600 text-white' : 'bg-emerald-100 text-emerald-700'}">
+              ${hasOrder ? 'RUNNING' : 'FREE'}
+            </span>
+          </div>
+          <div class="text-base font-bold ${hasOrder ? 'text-amber-900' : 'text-slate-400'}">
+            ${hasOrder ? '₹' + total.toFixed(0) : '₹0'}
+          </div>
+          <div class="text-[11px] text-slate-500 mt-0.5">
+            ${hasOrder ? `${tData.items.reduce((s, x) => s + x.qty, 0)} items • ${tData.updatedAt || ''}` : 'Tap to start order'}
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+
+      document.getElementById('statTotalTables').textContent = count;
+      document.getElementById('statRunningTables').textContent = running;
+      document.getElementById('statFreeTables').textContent = count - running;
+      document.getElementById('runningTableCount').textContent = running;
+    }
+
+    function openTableOrder(tableId, tableNumber) {
+      activeTableId = tableId;
+      const existing = state.tables[tableId];
+      currentCart = existing && existing.items ? structuredClone(existing.items) : [];
+      document.getElementById('discountInput').value = 0;
+      updateContextHeaders(`Table ${tableNumber}`);
+      switchTab('billing');
+    }
+
+    function startWalkIn() {
+      activeTableId = null;
+      currentCart = [];
+      document.getElementById('discountInput').value = 0;
+      updateContextHeaders('Walk-In / Counter');
+      switchTab('billing');
+    }
+
+    function updateContextHeaders(label) {
+      document.getElementById('activeTableBadge').textContent = 'Active: ' + label;
+      document.getElementById('billingContextLabel').textContent = label;
+      const saveBtn = document.getElementById('saveTableBtn');
+      if (activeTableId) {
+        saveBtn.classList.remove('hidden');
+      } else {
+        saveBtn.classList.add('hidden');
+      }
+    }
+
+    function saveCurrentToTable() {
+      if (!activeTableId) return;
+      if (currentCart.length === 0) {
+        delete state.tables[activeTableId];
+      } else {
+        state.tables[activeTableId] = {
+          items: structuredClone(currentCart),
+          updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+      }
+      saveState();
+      renderTables();
+      switchTab('tables');
+    }
+
+    // MENU PICKER & CART
+    function renderMenuPicker() {
+      const q = document.getElementById('menuSearch').value.toLowerCase().trim();
+      const grid = document.getElementById('menuGrid');
+      grid.innerHTML = '';
+      state.menu
+        .filter(m => m.name.toLowerCase().includes(q))
+        .forEach(item => {
+          const btn = document.createElement('button');
+          btn.onclick = () => addToCart(item);
+          btn.className = 'text-left p-2.5 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 transition';
+          btn.innerHTML = `
+            <div class="font-semibold text-xs text-slate-900 truncate">${item.name}</div>
+            <div class="text-xs font-bold text-amber-700 mt-0.5">₹${item.price}</div>
+          `;
+          grid.appendChild(btn);
+        });
+    }
+
+    function addToCart(item) {
+      const found = currentCart.find(c => c.id === item.id);
+      if (found) {
+        found.qty += 1;
+      } else {
+        currentCart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+      }
+      if (activeTableId) {
+        state.tables[activeTableId] = {
+          items: structuredClone(currentCart),
+          updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        saveState();
+      }
+      renderCart();
+    }
+
+    function changeQty(idx, delta) {
+      currentCart[idx].qty += delta;
+      if (currentCart[idx].qty <= 0) currentCart.splice(idx, 1);
+      if (activeTableId) {
+        if (currentCart.length === 0) delete state.tables[activeTableId];
+        else state.tables[activeTableId].items = structuredClone(currentCart);
+        saveState();
+      }
+      renderCart();
+    }
+
+    function clearCurrentCart() {
+      currentCart = [];
+      if (activeTableId) {
+        delete state.tables[activeTableId];
+        saveState();
+      }
+      renderCart();
+    }
+
+    function setDiscountType(type) {
+      discountType = type;
+      document.getElementById('discTypeRs').className = type === 'rs' ? 'px-2.5 py-1 bg-slate-900 text-white' : 'px-2.5 py-1 bg-white text-slate-700';
+      document.getElementById('discTypePct').className = type === 'pct' ? 'px-2.5 py-1 bg-slate-900 text-white' : 'px-2.5 py-1 bg-white text-slate-700';
+      renderCart();
+    }
+
+    function getTotals() {
+      const subtotal = currentCart.reduce((s, it) => s + it.price * it.qty, 0);
+      const rawDisc = Math.max(0, Number(document.getElementById('discountInput').value) || 0);
+      let discount = discountType === 'pct' ? (subtotal * Math.min(rawDisc, 100)) / 100 : rawDisc;
+      discount = Math.min(discount, subtotal);
+      const total = Math.max(0, subtotal - discount);
+      return { subtotal, discount, total };
+    }
+
+    function renderCart() {
+      const list = document.getElementById('cartList');
+      if (currentCart.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">No items added yet. Tap menu items above.</p>';
+      } else {
+        list.innerHTML = currentCart.map((it, idx) => `
+          <div class="py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-semibold text-xs text-slate-900 truncate">${it.name}</div>
+              <div class="text-[11px] text-slate-500">₹${it.price} × ${it.qty} = ₹${(it.price * it.qty).toFixed(0)}</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-slate-100 font-bold text-xs">-</button>
+              <span class="text-xs font-bold w-5 text-center">${it.qty}</span>
+              <button onclick="changeQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-slate-100 font-bold text-xs">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const { subtotal, discount, total } = getTotals();
+      document.getElementById('subtotalText').textContent = '₹' + subtotal.toFixed(2);
+      document.getElementById('discountText').textContent = '-₹' + discount.toFixed(2);
+      document.getElementById('grandTotalText').textContent = '₹' + total.toFixed(2);
+    }
+
+    // UPI QR & SETTLE BILL
+    function openUpiModal() {
+      if (currentCart.length === 0) return alert('Add items first.');
+      const { total } = getTotals();
+      const upiId = state.settings.upiId || 'merchant@upi';
+      const name = encodeURIComponent(state.settings.shopName);
+      const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${name}&am=${total.toFixed(2)}&cu=INR`;
+
+      document.getElementById('upiModalShop').textContent = state.settings.shopName;
+      document.getElementById('upiModalAmount').textContent = '₹' + total.toFixed(2);
+      document.getElementById('upiModalId').textContent = 'UPI: ' + upiId;
+
+      const box = document.getElementById('qrcodeBox');
+      box.innerHTML = '';
+      new QRCode(box, { text: upiUri, width: 170, height: 170 });
+
+      const modal = document.getElementById('upiModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeUpiModal() {
+      const modal = document.getElementById('upiModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function completeBill(mode) {
+      if (currentCart.length === 0) return alert('Add items before settling.');
+      closeUpiModal();
+      const { subtotal, discount, total } = getTotals();
+      const tableLabel = activeTableId ? activeTableId.replace('T', 'Table ') : 'Walk-In';
+      const phone = document.getElementById('custPhone').value.replace(/\D/g, '');
+
+      const bill = {
+        id: 'INV-' + Date.now().toString().slice(-5),
+        date: new Date().toLocaleString(),
+        table: tableLabel,
+        mode,
+        items: structuredClone(currentCart),
+        subtotal,
+        discount,
+        total
+      };
+
+      state.sales.unshift(bill);
+      if (activeTableId) {
+        delete state.tables[activeTableId];
+      }
+      saveState();
+
+      // Optional WhatsApp receipt handoff
+      if (phone.length >= 10) {
+        const lines = bill.items.map(i => `${i.name} x${i.qty} = ₹${i.price * i.qty}`).join('%0A');
+        const msg = `*${state.settings.shopName}*%0ABill: ${bill.id} (${tableLabel})%0A${lines}%0A*Total Paid: ₹${total.toFixed(2)} (${mode})*%0AThank you!`;
+        window.open(`https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${msg}`, '_blank');
+      }
+
+      currentCart = [];
+      activeTableId = null;
+      document.getElementById('custPhone').value = '';
+      document.getElementById('discountInput').value = 0;
+      updateContextHeaders('Walk-In / Counter');
+      switchTab('tables');
+    }
+
+    // MENU MANAGEMENT
+    function addMenuItem() {
+      const name = document.getElementById('newItemName').value.trim();
+      const price = Number(document.getElementById('newItemPrice').value);
+      if (!name || price <= 0) return alert('Enter valid item name and price.');
+      state.menu.push({ id: Date.now(), name, price });
+      saveState();
+      document.getElementById('newItemName').value = '';
+      document.getElementById('newItemPrice').value = '';
+      renderManageMenu();
+    }
+
+    function deleteMenuItem(id) {
+      state.menu = state.menu.filter(m => m.id !== id);
+      saveState();
+      renderManageMenu();
+    }
+
+    function renderManageMenu() {
+      const list = document.getElementById('manageMenuList');
+      list.innerHTML = state.menu.map(m => `
+        <div class="py-2 flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-xs text-slate-900">${m.name}</div>
+            <div class="text-[11px] text-slate-500">₹${m.price}</div>
+          </div>
+          <button onclick="deleteMenuItem(${m.id})" class="text-xs text-red-600 font-semibold">Delete</button>
+        </div>
+      `).join('');
+    }
+
+    // SALES
+    function renderSales() {
+      const total = state.sales.reduce((s, b) => s + b.total, 0);
+      document.getElementById('totalSalesValue').textContent = '₹' + total.toFixed(2);
+      document.getElementById('totalBillsCount').textContent = state.sales.length;
+
+      const list = document.getElementById('salesHistoryList');
+      if (state.sales.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">No settled bills yet.</p>';
+        return;
+      }
+      list.innerHTML = state.sales.map(b => `
+        <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+          <div>
+            <div class="font-bold text-xs text-slate-900">${b.id} • ${b.table}</div>
+            <div class="text-[11px] text-slate-500">${b.date} • ${b.mode}</div>
+          </div>
+          <div class="font-bold text-sm text-emerald-700">₹${b.total.toFixed(2)}</div>
+        </div>
+      `).join('');
+    }
+
+    // SETTINGS & BACKUP
+    function loadSettingsForm() {
+      document.getElementById('setShopName').value = state.settings.shopName;
+      document.getElementById('setUpiId').value = state.settings.upiId;
+      document.getElementById('setTableCount').value = state.settings.tableCount;
+      document.getElementById('setLoginUser').value = state.settings.loginUser;
+      document.getElementById('setLoginPass').value = state.settings.loginPass;
+    }
+
+    function saveSettings() {
+      state.settings.shopName = document.getElementById('setShopName').value.trim() || 'QuickCounter Hotel';
+      state.settings.upiId = document.getElementById('setUpiId').value.trim() || 'merchant@upi';
+      state.settings.tableCount = Math.min(50, Math.max(2, Number(document.getElementById('setTableCount').value) || 10));
+      state.settings.loginUser = document.getElementById('setLoginUser').value.trim() || 'admin';
+      state.settings.loginPass = document.getElementById('setLoginPass').value.trim() || '1234';
+      state.settings.customAuthSet = true;
+      saveState();
+      initLoginUI();
+      alert('Hotel settings saved.');
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `quickcounter-hotel-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          state = { ...structuredClone(defaultState), ...imported };
+          saveState();
+          refreshAll();
+          alert('Backup restored successfully.');
+        } catch {
+          alert('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function refreshAll() {
+      initLoginUI();
+      renderTables();
+      renderMenuPicker();
+      renderCart();
+    }
+
+    initLoginUI();
+  </script>
+</body>
+</html>
